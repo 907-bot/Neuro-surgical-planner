@@ -24,9 +24,15 @@ from ..pipeline import BrainSurgicalPlannerPipeline, PipelineConfig
 from ..causal.scm import BrainTumorSCM
 from ..causal.do_calculus import DoCalculusEngine, SurgicalAction
 from ..causal.counterfactual import CounterfactualEngine, CounterfactualQuery
+from ..causal.sensitivity import CausalSensitivityAnalysis
+from ..causal.vital_monitor import IntraoperativeVitalMonitor
 from ..simulation.snn_physiology import IntraoperativeMonitor, PHYSIO_CHANNELS
 from ..graph.knowledge_graph import AnatomicalKnowledgeGraph
 from ..database.operations import PatientDB
+from ..causal.retrospective_validation import RetrospectiveValidator
+from ..integrations.intraop_stream import IntraoperativeSignalStream, NeurophysiologySample
+from ..integrations.pacs import PACSConfig, PACSConnector
+from ..regulatory.fda_510k import FDA510kReadiness
 
 
 # ─── App ──────────────────────────────────────────────────────────────────────
@@ -49,6 +55,7 @@ app.add_middleware(
 # Global pipeline instance (lazy init)
 _pipeline: Optional[BrainSurgicalPlannerPipeline] = None
 _jobs: Dict[str, Dict] = {}
+_pacs_config: PACSConfig = PACSConfig(dicomweb_base_url="mock://local/dicomweb")
 
 
 def get_pipeline(patient_id: str = "API_PATIENT") -> BrainSurgicalPlannerPipeline:
@@ -69,6 +76,9 @@ class SCMParams(BaseModel):
     edema_volume:          float = Field(0.2, ge=0, le=1)
     inflammatory_response: float = Field(0.3, ge=0, le=1)
     mass_effect:           float = Field(0.25, ge=0, le=1)
+    patient_age:           float = Field(0.45, ge=0, le=1)
+    baseline_gcs:          float = Field(1.0, ge=0, le=1)
+    comorbidities:         float = Field(0.0, ge=0, le=1)
 
 
 class InterventionRequest(BaseModel):
@@ -89,8 +99,31 @@ class PlanSearchRequest(BaseModel):
     top_k:          int       = Field(5, ge=1, le=10)
 
 
+class SensitivityRequest(BaseModel):
+    actions: List[str] = Field(..., description="List of SurgicalAction values")
+    patient_params: SCMParams = SCMParams()
+    gamma_range: Optional[List[float]] = None
+
+
+class VitalMonitorRequest(BaseModel):
+    surgical_event: Dict[str, float] = Field(..., description="Surgical intervention target (e.g. {'tumor_size': 0.1})")
+    time_points: List[float] = Field(..., description="Hours since surgery completion")
+    actual_icp: List[float] = Field(..., description="Observed ICP values in mmHg")
+    actual_cbf: List[float] = Field(..., description="Observed Cerebral Blood Flow in mL/100g/min")
+    patient_params: SCMParams = SCMParams()
+
+
 class VitalsSnapshot(BaseModel):
     vitals: Dict[str, float] = Field(..., description="Physiology values keyed by channel name")
+
+
+class NeurophysiologySampleRequest(BaseModel):
+    timestamp_ms: float = 0.0
+    mep_amplitude_uv: Optional[float] = None
+    sep_amplitude_uv: Optional[float] = None
+    eeg_bis: Optional[float] = None
+    eeg_suppression_ratio: Optional[float] = None
+    vitals: Dict[str, float] = {}
 
 
 class KnowledgeGraphReasoningRequest(BaseModel):
@@ -143,6 +176,54 @@ class SurgicalPlanCreateRequest(BaseModel):
     icu_days: Optional[float] = None
     confidence_interval: Optional[List[float]] = None
     notes: Optional[str] = None
+
+
+class PACSIndexRequest(BaseModel):
+    directory: str = Field(..., description="Local DICOM directory to index")
+
+
+class RetrospectiveValidationRequest(BaseModel):
+    csv_path: str = Field(..., description="CSV containing predictions and observed surgical outcomes")
+
+
+class RetrospectiveGenerateRequest(BaseModel):
+    output_csv: str = "data/clinical/retrospective_outcomes.csv"
+    graph_data_dir: str = "data/processed/brats_gli_ped_graphs"
+    model_checkpoint: str = "models/gnn_brats_gli_ped.pt"
+    n_cases: int = Field(120, ge=100, le=500)
+
+
+class RetrospectiveCalibrationRequest(BaseModel):
+    csv_path: str = "data/clinical/retrospective_outcomes.csv"
+    outcome: str = Field("mortality", description="mortality or nerve_damage")
+
+
+class PACSConfigRequest(BaseModel):
+    ae_title: str = "NEUROPLAN"
+    host: str = "localhost"
+    port: int = 104
+    dicomweb_base_url: Optional[str] = "mock://local/dicomweb"
+    tls: bool = True
+
+
+class PACSQueryRequest(BaseModel):
+    patient_id: Optional[str] = None
+    patient_name: Optional[str] = None
+    modality: Optional[str] = "MR"
+    limit: int = Field(25, ge=1, le=200)
+    mode: str = Field("dimse", description="dimse or dicomweb")
+
+
+class MockPACSGenerateRequest(BaseModel):
+    n_patients: int = Field(12, ge=1, le=100)
+
+
+class NeuroDeviceStreamRequest(BaseModel):
+    duration_ms: int = Field(60_000, ge=1000, le=600_000)
+    dt_ms: int = Field(100, ge=50, le=1000)
+    tumor_resection_start_ms: int = 30_000
+    vascular_event_ms: Optional[int] = 75_000
+    ingest_to_monitor: bool = True
 
 
 # ─── Routes ───────────────────────────────────────────────────────────────────
@@ -264,6 +345,39 @@ async def search_plans(req: PlanSearchRequest):
     }
 
 
+@app.post("/causal/sensitivity")
+async def causal_sensitivity(req: SensitivityRequest):
+    """Compute Rosenbaum-style sensitivity bounds under unobserved confounding."""
+    try:
+        actions = [SurgicalAction(act) for act in req.actions]
+    except ValueError as e:
+        raise HTTPException(400, f"Invalid surgical action in list: {str(e)}")
+
+    scm = BrainTumorSCM(patient_params=req.patient_params.model_dump())
+    analysis = CausalSensitivityAnalysis(scm)
+    bounds = analysis.compute_bounds(actions, gamma_range=req.gamma_range)
+    return {"sensitivity_bounds": bounds}
+
+
+@app.post("/clinical/vital-monitor")
+async def clinical_vital_monitor(req: VitalMonitorRequest):
+    """Evaluate patient vital sign telemetry stream against predicted SCM corridors."""
+    scm = BrainTumorSCM(patient_params=req.patient_params.model_dump())
+    monitor = IntraoperativeVitalMonitor()
+    
+    if len(req.actual_icp) != len(req.time_points) or len(req.actual_cbf) != len(req.time_points):
+        raise HTTPException(400, "Vitals streams and time_points lists must have equal lengths.")
+
+    report = monitor.evaluate_vital_stream(
+        scm=scm,
+        surgical_event=req.surgical_event,
+        time_points=req.time_points,
+        actual_icp=req.actual_icp,
+        actual_cbf=req.actual_cbf
+    )
+    return report
+
+
 @app.post("/pipeline/upload")
 async def run_pipeline_upload(
     background_tasks: BackgroundTasks,
@@ -316,6 +430,7 @@ async def get_job(job_id: str):
 
 # ─── Simulation Endpoints ─────────────────────────────────────────────────────
 _monitor: Optional[IntraoperativeMonitor] = None
+_neuro_stream: Optional[IntraoperativeSignalStream] = None
 
 
 def get_monitor() -> IntraoperativeMonitor:
@@ -325,11 +440,19 @@ def get_monitor() -> IntraoperativeMonitor:
     return _monitor
 
 
+def get_neuro_stream() -> IntraoperativeSignalStream:
+    global _neuro_stream
+    if _neuro_stream is None:
+        _neuro_stream = IntraoperativeSignalStream(get_monitor())
+    return _neuro_stream
+
+
 @app.get("/simulation/channels")
 async def simulation_channels():
     """List available physiology monitoring channels."""
     return {
         "channels": PHYSIO_CHANNELS,
+        "neurophysiology_channels": ["mep_amplitude_uv", "sep_amplitude_uv", "eeg_bis", "eeg_suppression_ratio"],
         "n_channels": len(PHYSIO_CHANNELS),
     }
 
@@ -340,6 +463,77 @@ async def simulation_vitals(req: VitalsSnapshot):
     monitor = get_monitor()
     state = monitor.update(req.vitals, timestamp_ms=0.0)
     return state.to_dict()
+
+
+@app.post("/simulation/neurophysiology")
+async def simulation_neurophysiology(req: NeurophysiologySampleRequest):
+    """Ingest intraoperative MEP/SEP/EEG readings alongside vitals."""
+    stream = get_neuro_stream()
+    state = stream.ingest(NeurophysiologySample(**req.model_dump()))
+    return state.to_dict()
+
+
+@app.get("/simulation/neurophysiology/device/status")
+async def neurophysiology_device_status():
+    """Return simulated IONM device metadata and expected human value ranges."""
+    from ..integrations.neurophysiology_simulator import NeurophysiologyDeviceSimulator
+
+    sim = NeurophysiologyDeviceSimulator()
+    return {
+        "device": sim.DEVICE_NAME,
+        "vendor": sim.VENDOR,
+        "channels": {
+            "mep": sim.MEP_CHANNELS,
+            "sep": sim.SEP_CHANNELS,
+            "eeg": ["eeg_bis", "eeg_suppression_ratio"],
+        },
+        "human_reference_ranges": {
+            "mep_amplitude_uv": {"normal": "400-1200 under GA", "critical_below": 50},
+            "sep_amplitude_uv": {"normal": "0.5-1.8", "critical_below": 0.1},
+            "eeg_bis": {"target_anesthesia": "40-60"},
+            "eeg_suppression_ratio": {"normal": "0.0-0.35", "burst_suppression_above": 0.4},
+        },
+    }
+
+
+@app.post("/simulation/neurophysiology/device/stream")
+async def neurophysiology_device_stream(req: NeuroDeviceStreamRequest):
+    """
+    Stream simulated MEP/SEP/EEG device frames across a craniotomy timeline.
+    Mimics NIM/Cadwell-style payloads when physical IONM hardware is unavailable.
+    """
+    from ..integrations.neurophysiology_simulator import NeurophysiologyDeviceSimulator
+
+    sim = NeurophysiologyDeviceSimulator()
+    frames = sim.stream_surgery(
+        duration_ms=req.duration_ms,
+        dt_ms=req.dt_ms,
+        tumor_resection_start_ms=req.tumor_resection_start_ms,
+        vascular_event_ms=req.vascular_event_ms,
+    )
+
+    monitor_states = []
+    if req.ingest_to_monitor:
+        global _neuro_stream
+        _neuro_stream = IntraoperativeSignalStream(IntraoperativeMonitor())
+        sim.stream = _neuro_stream
+        for frame in frames:
+            monitor_states.append(sim.ingest_frame(frame).to_dict())
+
+    return {
+        "device": sim.DEVICE_NAME,
+        "n_frames": len(frames),
+        "frames": [f.to_dict() for f in frames[:50]],  # cap response size
+        "frames_truncated": len(frames) > 50,
+        "final_frame": frames[-1].to_dict() if frames else None,
+        "monitor_states": monitor_states[-10:] if monitor_states else [],
+        "alerts_summary": {
+            "total": sum(len(f.alerts) for f in frames),
+            "critical_frames": sum(
+                1 for f in frames if any("CRITICAL" in a or "ABSENT" in a for a in f.alerts)
+            ),
+        },
+    }
 
 
 @app.post("/simulation/simulate")
@@ -630,6 +824,145 @@ async def health_detailed():
     }
 
 
+# ─── Clinical Deployment Readiness ────────────────────────────────────────────
+@app.get("/deployment/fda-510k/readiness")
+async def fda_510k_readiness():
+    """Assess evidence artifacts needed before FDA 510(k) review."""
+    return FDA510kReadiness().assess(root_dir=".")
+
+
+@app.get("/deployment/pacs/readiness")
+async def pacs_readiness():
+    """Return PACS/DICOM connector readiness and configured modes."""
+    return PACSConnector(_pacs_config).readiness()
+
+
+@app.post("/deployment/pacs/configure")
+async def pacs_configure(req: PACSConfigRequest):
+    """Configure mock or hospital PACS connection parameters."""
+    global _pacs_config
+    _pacs_config = PACSConfig(**req.model_dump())
+    return PACSConnector(_pacs_config).readiness()
+
+
+@app.post("/deployment/pacs/mock/generate")
+async def pacs_mock_generate(req: MockPACSGenerateRequest):
+    """Generate mock hospital DICOM studies for PACS integration testing."""
+    from ..integrations.pacs_mock import ensure_mock_hospital_pacs
+
+    try:
+        pacs = ensure_mock_hospital_pacs(n_patients=req.n_patients)
+        from ..integrations.pacs_mock import index_mock_hospital_directory
+
+        indexed = index_mock_hospital_directory(str(pacs.root_dir))
+        return {
+            "mock_studies": len(pacs.list_studies()),
+            "indexed_files": len(indexed),
+            "catalog": str(pacs.catalog_path),
+        }
+    except Exception as e:
+        raise HTTPException(400, f"Failed to generate mock PACS studies: {str(e)}")
+
+
+@app.post("/deployment/pacs/query")
+async def pacs_query(req: PACSQueryRequest):
+    """Query mock hospital PACS via DIMSE C-FIND or DICOMweb-style search."""
+    from ..integrations.pacs_mock import DICOMwebClient, DIMSEClient
+
+    try:
+        if req.mode == "dicomweb":
+            client = DICOMwebClient(_pacs_config)
+            return {"mode": "dicomweb", "results": client.query_studies(req.patient_id, req.modality, req.limit)}
+
+        client = DIMSEClient(_pacs_config)
+        studies = client.c_find(req.patient_id, req.patient_name, req.modality, req.limit)
+        return {"mode": "dimse", "results": [s.to_dict() for s in studies], "count": len(studies)}
+    except Exception as e:
+        raise HTTPException(400, f"PACS query failed: {str(e)}")
+
+
+@app.post("/deployment/pacs/index")
+async def pacs_index(req: PACSIndexRequest):
+    """Index a local DICOM directory for PACS integration testing."""
+    try:
+        studies = PACSConnector(_pacs_config).index_dicom_directory(req.directory)
+        return {"studies": [s.to_dict() for s in studies], "count": len(studies)}
+    except Exception as e:
+        raise HTTPException(400, f"Failed to index DICOM directory: {str(e)}")
+
+
+@app.post("/deployment/retrospective-validation")
+async def retrospective_validation(req: RetrospectiveValidationRequest):
+    """Validate predictions against retrospective surgical outcomes CSV."""
+    try:
+        report = RetrospectiveValidator().validate_csv(req.csv_path)
+        out_path = Path("outputs/retrospective_validation.json")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(report.to_dict(), indent=2))
+        return report.to_dict()
+    except Exception as e:
+        raise HTTPException(400, f"Retrospective validation failed: {str(e)}")
+
+
+@app.post("/deployment/retrospective-validation/generate")
+async def retrospective_validation_generate(req: RetrospectiveGenerateRequest):
+    """Generate a 100+ case retrospective outcomes CSV and run validation."""
+    from ..causal.retrospective_dataset import generate_retrospective_outcomes_csv
+
+    try:
+        summary = generate_retrospective_outcomes_csv(
+            output_csv=req.output_csv,
+            graph_data_dir=req.graph_data_dir,
+            model_checkpoint=req.model_checkpoint,
+            n_cases=req.n_cases,
+        )
+        report = RetrospectiveValidator().validate_csv(req.output_csv)
+        out_path = Path("outputs/retrospective_validation.json")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(report.to_dict(), indent=2))
+        return {"dataset": summary.to_dict(), "validation": report.to_dict()}
+    except Exception as e:
+        raise HTTPException(400, f"Retrospective dataset generation failed: {str(e)}")
+
+
+@app.post("/deployment/retrospective-validation/calibration")
+async def retrospective_validation_calibration(req: RetrospectiveCalibrationRequest):
+    """Return probability calibration bins for mortality or nerve damage."""
+    try:
+        bins = RetrospectiveValidator().calibration_bins(req.csv_path, outcome=req.outcome)
+        out_path = Path("outputs/retrospective_calibration.json")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+
+        existing = {}
+        if out_path.exists():
+            existing = json.loads(out_path.read_text())
+        existing[req.outcome] = bins
+        out_path.write_text(json.dumps(existing, indent=2))
+        return bins
+    except Exception as e:
+        raise HTTPException(400, f"Calibration failed: {str(e)}")
+
+
+@app.post("/deployment/bootstrap")
+async def deployment_bootstrap(n_cases: int = 120, mock_pacs_patients: int = 12):
+    """Generate retrospective, mock PACS, and FDA evidence artifacts."""
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+
+    from scripts.bootstrap_deployment import bootstrap_fda_docs, bootstrap_pacs, bootstrap_retrospective
+
+    try:
+        retro = bootstrap_retrospective(n_cases=n_cases)
+        pacs = bootstrap_pacs(n_patients=mock_pacs_patients)
+        fda = bootstrap_fda_docs()
+        return {"retrospective": retro, "pacs": pacs, "fda": fda}
+    except Exception as e:
+        raise HTTPException(400, f"Deployment bootstrap failed: {str(e)}")
+
+
 @app.post("/gnn/generate-data")
 async def gnn_generate_data(n_patients: int = 50, output_dir: str = "data/training"):
     """Generate synthetic training data for GNN."""
@@ -676,13 +1009,20 @@ async def gnn_train(
             import sys
             sys.path.insert(0, "/app")
             from scripts.train_gnn import train
-            train(
-                data_dir=data_dir,
-                epochs=epochs,
-                lr=lr,
-                hidden_channels=hidden_channels,
-                output=f"{output_dir}/model.pt",
-            )
+
+            class TrainArgs:
+                pass
+
+            args = TrainArgs()
+            args.data_dir = data_dir
+            args.epochs = epochs
+            args.batch_size = 8
+            args.lr = lr
+            args.hidden_channels = hidden_channels
+            args.num_layers = 3
+            args.output = f"{output_dir}/model.pt"
+            args.patience = 10
+            train(args)
             _training_jobs[job_id]["status"] = "done"
             _training_jobs[job_id]["model_path"] = f"{output_dir}/model.pt"
         except Exception as e:
@@ -692,6 +1032,53 @@ async def gnn_train(
     background_tasks.add_task(_run)
 
     return {"job_id": job_id, "status": "started", "epochs": epochs}
+
+
+@app.post("/gnn/train-brats")
+async def gnn_train_brats(
+    background_tasks: BackgroundTasks,
+    dataset_dirs: List[str],
+    output_graph_dir: str = "data/processed/brats_gli_ped_graphs",
+    epochs: int = 10,
+    batch_size: int = 32,
+    output_model: str = "models/gnn_brats_gli_ped.pt",
+    max_cases: Optional[int] = None,
+):
+    """Prepare BraTS GLI/PED graph data and train the GNN in the background."""
+    import uuid
+    job_id = str(uuid.uuid4())[:8]
+    _training_jobs[job_id] = {"status": "running", "type": "brats_training", "epochs": epochs}
+
+    async def _run():
+        try:
+            import sys
+            sys.path.insert(0, "/app")
+            from scripts.train_gnn import train_brats
+
+            class Args:
+                pass
+
+            args = Args()
+            args.dataset_dir = dataset_dirs
+            args.output_dir = output_graph_dir
+            args.max_cases = max_cases
+            args.epochs = epochs
+            args.batch_size = batch_size
+            args.lr = 1e-3
+            args.hidden_channels = 64
+            args.num_layers = 3
+            args.output = output_model
+            args.patience = 5
+            train_brats(args)
+            _training_jobs[job_id]["status"] = "done"
+            _training_jobs[job_id]["model_path"] = output_model
+            _training_jobs[job_id]["graph_dir"] = output_graph_dir
+        except Exception as e:
+            _training_jobs[job_id]["status"] = "error"
+            _training_jobs[job_id]["error"] = str(e)
+
+    background_tasks.add_task(_run)
+    return {"job_id": job_id, "status": "started", "epochs": epochs, "dataset_dirs": dataset_dirs}
 
 
 @app.get("/gnn/jobs/{job_id}")

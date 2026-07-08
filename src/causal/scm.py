@@ -140,10 +140,10 @@ class BrainTumorSCM:
             "inflammatory_response": (0.3,  0.0, 1.0,  "neuroinflammation index"),
             "recovery_score":        (0.0,  0.0, 1.0,  "expected recovery"),
             "surgical_risk":         (0.0,  0.0, 1.0,  "composite pre-surgical risk"),
-            # Fix #2: exogenous input — O₂ saturation from the previous timestep.
-            # Avoids the metabolic_rate → oxygen_saturation → metabolic_rate DAG cycle.
-            # Set to current O₂ at t=0; updated by simulate_trajectory each step.
             "o2_sat_prev":           (0.95, 0.0, 1.0,  "O₂ saturation at previous timestep"),
+            "patient_age":           (0.45, 0.0, 1.0,  "normalized age (1.0 = 100 years)"),
+            "baseline_gcs":          (1.0,  0.0, 1.0,  "baseline neurological GCS proxy"),
+            "comorbidities":         (0.0,  0.0, 1.0,  "composite comorbidity index"),
         }
 
         for name, (default_val, min_v, max_v, desc) in defaults.items():
@@ -263,15 +263,16 @@ class BrainTumorSCM:
             ),
             StructuralEquation(
                 child="neural_function",
-                parents=["oxygen_saturation", "intracranial_pressure", "vascular_compression"],
+                parents=["oxygen_saturation", "intracranial_pressure", "vascular_compression", "baseline_gcs"],
                 fn=lambda p, n: np.clip(
-                    p["oxygen_saturation"] * 0.5
-                    - p["intracranial_pressure"] * 0.3
-                    - p["vascular_compression"] * 0.2
-                    + 0.5 + n,
+                    0.3 * p["oxygen_saturation"]
+                    - 0.15 * p["intracranial_pressure"]
+                    - 0.10 * p["vascular_compression"]
+                    + 0.60 * p["baseline_gcs"]
+                    + n,
                     0, 1,
                 ),
-                description="Neural function degrades with hypoxia, high ICP, compression",
+                description="Neural function degrades with hypoxia, high ICP, compression, baselined by GCS",
             ),
             StructuralEquation(
                 child="recovery_score",
@@ -287,16 +288,18 @@ class BrainTumorSCM:
             ),
             StructuralEquation(
                 child="surgical_risk",
-                parents=["tumor_size", "vascular_compression", "intracranial_pressure", "neural_function"],
+                parents=["tumor_size", "vascular_compression", "intracranial_pressure", "neural_function", "patient_age", "comorbidities"],
                 fn=lambda p, n: np.clip(
-                    0.3 * p["tumor_size"]
-                    + 0.3 * p["vascular_compression"]
-                    + 0.2 * p["intracranial_pressure"]
-                    + 0.2 * (1.0 - p["neural_function"])
+                    0.25 * p["tumor_size"]
+                    + 0.25 * p["vascular_compression"]
+                    + 0.15 * p["intracranial_pressure"]
+                    + 0.15 * (1.0 - p["neural_function"])
+                    + 0.10 * p["patient_age"]
+                    + 0.10 * p["comorbidities"]
                     + n,
                     0, 1,
                 ),
-                description="Pre-surgical risk composite (frozen at t=0 in trajectories)",
+                description="Pre-surgical risk composite including age and comorbidities (frozen at t=0 in trajectories)",
             ),
         ]
 

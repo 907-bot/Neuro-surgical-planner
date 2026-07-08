@@ -69,6 +69,9 @@ class Units:
         "recovery_score":        (0.0,    1.0, "outcome score"),
         "surgical_risk":         (0.0,    1.0, "risk score"),
         "metabolic_rate":        (0.0,    3.7, "mL O₂/100g/min"), # 1.0 SCM = 3.7 mL O₂/100g/min
+        "patient_age":           (0.0,  100.0, "years"),
+        "baseline_gcs":          (3.0,   15.0, "GCS score"),
+        "comorbidities":         (0.0,    1.0, "index"),
     }
 
     @classmethod

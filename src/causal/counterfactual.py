@@ -142,20 +142,16 @@ class CounterfactualEngine:
     def _abduct_noise(self, observed: Dict[str, float]) -> Dict[str, float]:
         """
         Step 1: Abduction — infer exogenous noise values.
-        Simplified: compute residuals between SCM prediction and observed.
+        Calculates the exact structural residual epsilon = observed - f(parents).
         """
-        scm_copy = deepcopy(self.scm)
-        # Set observed values
-        for k, v in observed.items():
-            if k in scm_copy.variables:
-                scm_copy.set_variable(k, v)
-
-        predicted = scm_copy.evaluate(noise=False)
+        import networkx as nx
         noise = {}
-        for k in observed:
-            if k in predicted:
-                noise[k] = observed[k] - predicted.get(k, observed[k])
-
+        for node in nx.topological_sort(self.scm.dag):
+            if node in self.scm.equations:
+                eq = self.scm.equations[node]
+                parent_vals = {p: observed[p] for p in eq.parents if p in observed}
+                pred_val = eq.fn(parent_vals, 0.0)
+                noise[node] = observed[node] - pred_val
         return noise
 
     def _predict_with_noise(
@@ -164,18 +160,28 @@ class CounterfactualEngine:
         noise: Dict[str, float],
     ) -> Dict[str, float]:
         """
-        Step 3: Prediction — evaluate with abducted noise applied.
+        Step 3: Prediction — evaluate with abducted noise applied topologically.
         """
-        # Inject abducted noise as variable offsets
-        for k, n in noise.items():
-            if k in scm.variables and not scm.variables[k].intervened:
-                scm.variables[k].value = float(np.clip(
-                    scm.variables[k].value + n * 0.5,  # damped injection
-                    scm.variables[k].min_val,
-                    scm.variables[k].max_val
-                ))
+        import networkx as nx
+        vals = {name: var.value for name, var in scm.variables.items()}
+        for node in nx.topological_sort(scm.dag):
+            if node not in scm.equations:
+                continue
+            if scm.variables[node].intervened:
+                continue
 
-        return scm.evaluate(noise=False)
+            eq = scm.equations[node]
+            epsilon = noise.get(node, 0.0)
+            parent_vals = {p: vals[p] for p in eq.parents if p in vals}
+            new_val = eq.fn(parent_vals, epsilon)
+            scm.variables[node].value = float(np.clip(
+                new_val,
+                scm.variables[node].min_val,
+                scm.variables[node].max_val
+            ))
+            vals[node] = scm.variables[node].value
+
+        return deepcopy(vals)
 
     def _build_explanation(
         self,

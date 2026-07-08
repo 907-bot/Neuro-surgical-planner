@@ -1,0 +1,1424 @@
+{
+  "patient_id": "AIIMS-001",
+  "name": "Retrospective Patient 001",
+  "date_of_birth": "1979-06-28",
+  "gender": "Female",
+  "mri_timepoints": {
+    "day_0_preop": {
+      "scan_date": "2026-06-22T22:54:25.338920",
+      "tumor_volume_cm3": 82.40827868727914,
+      "edema_volume_cm3": 47.14425015480555,
+      "midline_shift_mm": 6.188988635969506
+    },
+    "day_1_postop": {
+      "scan_date": "2026-06-24T22:54:25.338920",
+      "tumor_volume_cm3": 8.75327194552423,
+      "edema_volume_cm3": 36.300715341197034,
+      "midline_shift_mm": 3.7133931815817034
+    },
+    "day_7_followup": {
+      "scan_date": "2026-06-30T22:54:25.338920",
+      "tumor_volume_cm3": 8.75327194552423,
+      "edema_volume_cm3": 12.384278740654738,
+      "midline_shift_mm": 0.5150240916494244
+    }
+  },
+  "continuous_telemetry": [
+    {
+      "t_hours": 0,
+      "timestamp": "2026-06-23T22:54:25.338920",
+      "mean_icp_mmhg": 12.22,
+      "cpp_mmhg": 85.77,
+      "systolic_bp": 125.0,
+      "diastolic_bp": 84.5
+    },
+    {
+      "t_hours": 1,
+      "timestamp": "2026-06-23T23:54:25.338920",
+      "mean_icp_mmhg": 12.08,
+      "cpp_mmhg": 87.37,
+      "systolic_bp": 141.3,
+      "diastolic_bp": 78.5
+    },
+    {
+      "t_hours": 2,
+      "timestamp": "2026-06-24T00:54:25.338920",
+      "mean_icp_mmhg": 12.07,
+      "cpp_mmhg": 82.02,
+      "systolic_bp": 119.1,
+      "diastolic_bp": 81.6
+    },
+    {
+      "t_hours": 3,
+      "timestamp": "2026-06-24T01:54:25.338920",
+      "mean_icp_mmhg": 12.18,
+      "cpp_mmhg": 82.75,
+      "systolic_bp": 118.8,
+      "diastolic_bp": 83.0
+    },
+    {
+      "t_hours": 4,
+      "timestamp": "2026-06-24T02:54:25.338920",
+      "mean_icp_mmhg": 11.24,
+      "cpp_mmhg": 89.22,
+      "systolic_bp": 125.2,
+      "diastolic_bp": 88.1
+    },
+    {
+      "t_hours": 5,
+      "timestamp": "2026-06-24T03:54:25.338920",
+      "mean_icp_mmhg": 11.96,
+      "cpp_mmhg": 86.03,
+      "systolic_bp": 127.6,
+      "diastolic_bp": 83.2
+    },
+    {
+      "t_hours": 6,
+      "timestamp": "2026-06-24T04:54:25.338920",
+      "mean_icp_mmhg": 11.91,
+      "cpp_mmhg": 87.56,
+      "systolic_bp": 127.4,
+      "diastolic_bp": 85.5
+    },
+    {
+      "t_hours": 7,
+      "timestamp": "2026-06-24T05:54:25.338920",
+      "mean_icp_mmhg": 16.02,
+      "cpp_mmhg": 77.25,
+      "systolic_bp": 117.0,
+      "diastolic_bp": 81.4
+    },
+    {
+      "t_hours": 8,
+      "timestamp": "2026-06-24T06:54:25.338920",
+      "mean_icp_mmhg": 16.28,
+      "cpp_mmhg": 80.25,
+      "systolic_bp": 131.4,
+      "diastolic_bp": 79.1
+    },
+    {
+      "t_hours": 9,
+      "timestamp": "2026-06-24T07:54:25.338920",
+      "mean_icp_mmhg": 16.63,
+      "cpp_mmhg": 76.92,
+      "systolic_bp": 119.7,
+      "diastolic_bp": 80.5
+    },
+    {
+      "t_hours": 10,
+      "timestamp": "2026-06-24T08:54:25.338920",
+      "mean_icp_mmhg": 17.11,
+      "cpp_mmhg": 78.98,
+      "systolic_bp": 128.8,
+      "diastolic_bp": 79.7
+    },
+    {
+      "t_hours": 11,
+      "timestamp": "2026-06-24T09:54:25.338920",
+      "mean_icp_mmhg": 17.64,
+      "cpp_mmhg": 74.95,
+      "systolic_bp": 128.8,
+      "diastolic_bp": 74.5
+    },
+    {
+      "t_hours": 12,
+      "timestamp": "2026-06-24T10:54:25.338920",
+      "mean_icp_mmhg": 17.84,
+      "cpp_mmhg": 72.73,
+      "systolic_bp": 115.0,
+      "diastolic_bp": 78.3
+    },
+    {
+      "t_hours": 13,
+      "timestamp": "2026-06-24T11:54:25.338920",
+      "mean_icp_mmhg": 18.42,
+      "cpp_mmhg": 72.68,
+      "systolic_bp": 118.8,
+      "diastolic_bp": 77.2
+    },
+    {
+      "t_hours": 14,
+      "timestamp": "2026-06-24T12:54:25.338920",
+      "mean_icp_mmhg": 18.87,
+      "cpp_mmhg": 77.04,
+      "systolic_bp": 122.2,
+      "diastolic_bp": 82.8
+    },
+    {
+      "t_hours": 15,
+      "timestamp": "2026-06-24T13:54:25.338920",
+      "mean_icp_mmhg": 17.92,
+      "cpp_mmhg": 79.32,
+      "systolic_bp": 124.3,
+      "diastolic_bp": 83.7
+    },
+    {
+      "t_hours": 16,
+      "timestamp": "2026-06-24T14:54:25.338920",
+      "mean_icp_mmhg": 18.29,
+      "cpp_mmhg": 76.85,
+      "systolic_bp": 130.5,
+      "diastolic_bp": 77.4
+    },
+    {
+      "t_hours": 17,
+      "timestamp": "2026-06-24T15:54:25.338920",
+      "mean_icp_mmhg": 18.0,
+      "cpp_mmhg": 80.86,
+      "systolic_bp": 125.6,
+      "diastolic_bp": 85.5
+    },
+    {
+      "t_hours": 18,
+      "timestamp": "2026-06-24T16:54:25.338920",
+      "mean_icp_mmhg": 18.38,
+      "cpp_mmhg": 73.72,
+      "systolic_bp": 116.1,
+      "diastolic_bp": 80.1
+    },
+    {
+      "t_hours": 19,
+      "timestamp": "2026-06-24T17:54:25.338920",
+      "mean_icp_mmhg": 17.8,
+      "cpp_mmhg": 75.94,
+      "systolic_bp": 122.9,
+      "diastolic_bp": 79.2
+    },
+    {
+      "t_hours": 20,
+      "timestamp": "2026-06-24T18:54:25.338920",
+      "mean_icp_mmhg": 17.93,
+      "cpp_mmhg": 72.68,
+      "systolic_bp": 125.6,
+      "diastolic_bp": 73.1
+    },
+    {
+      "t_hours": 21,
+      "timestamp": "2026-06-24T19:54:25.338920",
+      "mean_icp_mmhg": 18.75,
+      "cpp_mmhg": 76.04,
+      "systolic_bp": 130.4,
+      "diastolic_bp": 77.0
+    },
+    {
+      "t_hours": 22,
+      "timestamp": "2026-06-24T20:54:25.338920",
+      "mean_icp_mmhg": 18.3,
+      "cpp_mmhg": 75.23,
+      "systolic_bp": 120.7,
+      "diastolic_bp": 80.0
+    },
+    {
+      "t_hours": 23,
+      "timestamp": "2026-06-24T21:54:25.338920",
+      "mean_icp_mmhg": 19.36,
+      "cpp_mmhg": 76.6,
+      "systolic_bp": 133.7,
+      "diastolic_bp": 77.1
+    },
+    {
+      "t_hours": 24,
+      "timestamp": "2026-06-24T22:54:25.338920",
+      "mean_icp_mmhg": 19.45,
+      "cpp_mmhg": 79.09,
+      "systolic_bp": 134.8,
+      "diastolic_bp": 80.4
+    },
+    {
+      "t_hours": 25,
+      "timestamp": "2026-06-24T23:54:25.338920",
+      "mean_icp_mmhg": 19.42,
+      "cpp_mmhg": 74.99,
+      "systolic_bp": 120.4,
+      "diastolic_bp": 81.4
+    },
+    {
+      "t_hours": 26,
+      "timestamp": "2026-06-25T00:54:25.338920",
+      "mean_icp_mmhg": 19.16,
+      "cpp_mmhg": 74.15,
+      "systolic_bp": 122.9,
+      "diastolic_bp": 78.5
+    },
+    {
+      "t_hours": 27,
+      "timestamp": "2026-06-25T01:54:25.338920",
+      "mean_icp_mmhg": 18.99,
+      "cpp_mmhg": 77.79,
+      "systolic_bp": 123.3,
+      "diastolic_bp": 83.5
+    },
+    {
+      "t_hours": 28,
+      "timestamp": "2026-06-25T02:54:25.338920",
+      "mean_icp_mmhg": 18.47,
+      "cpp_mmhg": 79.82,
+      "systolic_bp": 118.0,
+      "diastolic_bp": 88.4
+    },
+    {
+      "t_hours": 29,
+      "timestamp": "2026-06-25T03:54:25.338920",
+      "mean_icp_mmhg": 18.31,
+      "cpp_mmhg": 77.78,
+      "systolic_bp": 126.9,
+      "diastolic_bp": 80.7
+    },
+    {
+      "t_hours": 30,
+      "timestamp": "2026-06-25T04:54:25.338920",
+      "mean_icp_mmhg": 18.81,
+      "cpp_mmhg": 77.0,
+      "systolic_bp": 121.3,
+      "diastolic_bp": 83.1
+    },
+    {
+      "t_hours": 31,
+      "timestamp": "2026-06-25T05:54:25.338920",
+      "mean_icp_mmhg": 18.03,
+      "cpp_mmhg": 79.3,
+      "systolic_bp": 126.3,
+      "diastolic_bp": 82.8
+    },
+    {
+      "t_hours": 32,
+      "timestamp": "2026-06-25T06:54:25.338920",
+      "mean_icp_mmhg": 18.7,
+      "cpp_mmhg": 71.72,
+      "systolic_bp": 121.6,
+      "diastolic_bp": 74.8
+    },
+    {
+      "t_hours": 33,
+      "timestamp": "2026-06-25T07:54:25.338920",
+      "mean_icp_mmhg": 18.26,
+      "cpp_mmhg": 82.13,
+      "systolic_bp": 123.6,
+      "diastolic_bp": 88.8
+    },
+    {
+      "t_hours": 34,
+      "timestamp": "2026-06-25T08:54:25.338920",
+      "mean_icp_mmhg": 18.42,
+      "cpp_mmhg": 82.97,
+      "systolic_bp": 134.8,
+      "diastolic_bp": 84.7
+    },
+    {
+      "t_hours": 35,
+      "timestamp": "2026-06-25T09:54:25.338920",
+      "mean_icp_mmhg": 18.31,
+      "cpp_mmhg": 84.7,
+      "systolic_bp": 141.4,
+      "diastolic_bp": 83.8
+    },
+    {
+      "t_hours": 36,
+      "timestamp": "2026-06-25T10:54:25.338920",
+      "mean_icp_mmhg": 18.82,
+      "cpp_mmhg": 76.55,
+      "systolic_bp": 119.1,
+      "diastolic_bp": 83.5
+    },
+    {
+      "t_hours": 37,
+      "timestamp": "2026-06-25T11:54:25.338920",
+      "mean_icp_mmhg": 18.84,
+      "cpp_mmhg": 71.8,
+      "systolic_bp": 116.8,
+      "diastolic_bp": 77.5
+    },
+    {
+      "t_hours": 38,
+      "timestamp": "2026-06-25T12:54:25.338920",
+      "mean_icp_mmhg": 17.65,
+      "cpp_mmhg": 79.67,
+      "systolic_bp": 128.2,
+      "diastolic_bp": 81.9
+    },
+    {
+      "t_hours": 39,
+      "timestamp": "2026-06-25T13:54:25.338920",
+      "mean_icp_mmhg": 17.54,
+      "cpp_mmhg": 78.83,
+      "systolic_bp": 130.4,
+      "diastolic_bp": 79.4
+    },
+    {
+      "t_hours": 40,
+      "timestamp": "2026-06-25T14:54:25.338920",
+      "mean_icp_mmhg": 16.21,
+      "cpp_mmhg": 77.71,
+      "systolic_bp": 128.4,
+      "diastolic_bp": 76.7
+    },
+    {
+      "t_hours": 41,
+      "timestamp": "2026-06-25T15:54:25.338920",
+      "mean_icp_mmhg": 16.16,
+      "cpp_mmhg": 74.02,
+      "systolic_bp": 118.8,
+      "diastolic_bp": 75.9
+    },
+    {
+      "t_hours": 42,
+      "timestamp": "2026-06-25T16:54:25.338920",
+      "mean_icp_mmhg": 16.58,
+      "cpp_mmhg": 83.82,
+      "systolic_bp": 126.9,
+      "diastolic_bp": 87.1
+    },
+    {
+      "t_hours": 43,
+      "timestamp": "2026-06-25T17:54:25.338920",
+      "mean_icp_mmhg": 16.57,
+      "cpp_mmhg": 83.8,
+      "systolic_bp": 129.8,
+      "diastolic_bp": 85.6
+    },
+    {
+      "t_hours": 44,
+      "timestamp": "2026-06-25T18:54:25.338920",
+      "mean_icp_mmhg": 15.62,
+      "cpp_mmhg": 80.52,
+      "systolic_bp": 134.8,
+      "diastolic_bp": 76.8
+    },
+    {
+      "t_hours": 45,
+      "timestamp": "2026-06-25T19:54:25.338920",
+      "mean_icp_mmhg": 15.49,
+      "cpp_mmhg": 84.03,
+      "systolic_bp": 129.4,
+      "diastolic_bp": 84.6
+    },
+    {
+      "t_hours": 46,
+      "timestamp": "2026-06-25T20:54:25.338920",
+      "mean_icp_mmhg": 15.13,
+      "cpp_mmhg": 81.96,
+      "systolic_bp": 121.1,
+      "diastolic_bp": 85.1
+    },
+    {
+      "t_hours": 47,
+      "timestamp": "2026-06-25T21:54:25.338920",
+      "mean_icp_mmhg": 14.62,
+      "cpp_mmhg": 83.35,
+      "systolic_bp": 118.7,
+      "diastolic_bp": 87.6
+    },
+    {
+      "t_hours": 48,
+      "timestamp": "2026-06-25T22:54:25.338920",
+      "mean_icp_mmhg": 14.82,
+      "cpp_mmhg": 87.39,
+      "systolic_bp": 119.7,
+      "diastolic_bp": 93.5
+    },
+    {
+      "t_hours": 49,
+      "timestamp": "2026-06-25T23:54:25.338920",
+      "mean_icp_mmhg": 14.85,
+      "cpp_mmhg": 82.54,
+      "systolic_bp": 112.4,
+      "diastolic_bp": 89.9
+    },
+    {
+      "t_hours": 50,
+      "timestamp": "2026-06-26T00:54:25.338920",
+      "mean_icp_mmhg": 14.53,
+      "cpp_mmhg": 84.66,
+      "systolic_bp": 138.7,
+      "diastolic_bp": 79.4
+    },
+    {
+      "t_hours": 51,
+      "timestamp": "2026-06-26T01:54:25.338920",
+      "mean_icp_mmhg": 14.22,
+      "cpp_mmhg": 80.24,
+      "systolic_bp": 129.3,
+      "diastolic_bp": 77.0
+    },
+    {
+      "t_hours": 52,
+      "timestamp": "2026-06-26T02:54:25.338920",
+      "mean_icp_mmhg": 13.6,
+      "cpp_mmhg": 84.01,
+      "systolic_bp": 122.1,
+      "diastolic_bp": 85.4
+    },
+    {
+      "t_hours": 53,
+      "timestamp": "2026-06-26T03:54:25.338920",
+      "mean_icp_mmhg": 13.31,
+      "cpp_mmhg": 88.83,
+      "systolic_bp": 129.4,
+      "diastolic_bp": 88.5
+    },
+    {
+      "t_hours": 54,
+      "timestamp": "2026-06-26T04:54:25.338920",
+      "mean_icp_mmhg": 13.84,
+      "cpp_mmhg": 78.14,
+      "systolic_bp": 123.6,
+      "diastolic_bp": 76.1
+    },
+    {
+      "t_hours": 55,
+      "timestamp": "2026-06-26T05:54:25.338920",
+      "mean_icp_mmhg": 13.04,
+      "cpp_mmhg": 82.59,
+      "systolic_bp": 125.1,
+      "diastolic_bp": 80.9
+    },
+    {
+      "t_hours": 56,
+      "timestamp": "2026-06-26T06:54:25.338920",
+      "mean_icp_mmhg": 12.79,
+      "cpp_mmhg": 82.6,
+      "systolic_bp": 124.4,
+      "diastolic_bp": 80.9
+    },
+    {
+      "t_hours": 57,
+      "timestamp": "2026-06-26T07:54:25.338920",
+      "mean_icp_mmhg": 12.78,
+      "cpp_mmhg": 80.46,
+      "systolic_bp": 119.4,
+      "diastolic_bp": 80.2
+    },
+    {
+      "t_hours": 58,
+      "timestamp": "2026-06-26T08:54:25.338920",
+      "mean_icp_mmhg": 12.66,
+      "cpp_mmhg": 77.73,
+      "systolic_bp": 121.9,
+      "diastolic_bp": 74.6
+    },
+    {
+      "t_hours": 59,
+      "timestamp": "2026-06-26T09:54:25.338920",
+      "mean_icp_mmhg": 12.91,
+      "cpp_mmhg": 88.29,
+      "systolic_bp": 128.1,
+      "diastolic_bp": 87.8
+    },
+    {
+      "t_hours": 60,
+      "timestamp": "2026-06-26T10:54:25.338920",
+      "mean_icp_mmhg": 12.67,
+      "cpp_mmhg": 79.81,
+      "systolic_bp": 107.9,
+      "diastolic_bp": 84.7
+    },
+    {
+      "t_hours": 61,
+      "timestamp": "2026-06-26T11:54:25.338920",
+      "mean_icp_mmhg": 12.0,
+      "cpp_mmhg": 89.12,
+      "systolic_bp": 131.0,
+      "diastolic_bp": 86.2
+    },
+    {
+      "t_hours": 62,
+      "timestamp": "2026-06-26T12:54:25.338920",
+      "mean_icp_mmhg": 11.63,
+      "cpp_mmhg": 77.51,
+      "systolic_bp": 115.3,
+      "diastolic_bp": 76.1
+    },
+    {
+      "t_hours": 63,
+      "timestamp": "2026-06-26T13:54:25.338920",
+      "mean_icp_mmhg": 11.52,
+      "cpp_mmhg": 90.29,
+      "systolic_bp": 131.4,
+      "diastolic_bp": 87.0
+    },
+    {
+      "t_hours": 64,
+      "timestamp": "2026-06-26T14:54:25.338920",
+      "mean_icp_mmhg": 11.43,
+      "cpp_mmhg": 80.64,
+      "systolic_bp": 120.6,
+      "diastolic_bp": 77.8
+    },
+    {
+      "t_hours": 65,
+      "timestamp": "2026-06-26T15:54:25.338920",
+      "mean_icp_mmhg": 11.87,
+      "cpp_mmhg": 81.42,
+      "systolic_bp": 121.1,
+      "diastolic_bp": 79.4
+    },
+    {
+      "t_hours": 66,
+      "timestamp": "2026-06-26T16:54:25.338920",
+      "mean_icp_mmhg": 11.64,
+      "cpp_mmhg": 84.22,
+      "systolic_bp": 128.4,
+      "diastolic_bp": 79.6
+    },
+    {
+      "t_hours": 67,
+      "timestamp": "2026-06-26T17:54:25.338920",
+      "mean_icp_mmhg": 11.06,
+      "cpp_mmhg": 89.82,
+      "systolic_bp": 135.2,
+      "diastolic_bp": 83.7
+    },
+    {
+      "t_hours": 68,
+      "timestamp": "2026-06-26T18:54:25.338920",
+      "mean_icp_mmhg": 11.03,
+      "cpp_mmhg": 83.45,
+      "systolic_bp": 125.7,
+      "diastolic_bp": 78.9
+    },
+    {
+      "t_hours": 69,
+      "timestamp": "2026-06-26T19:54:25.338920",
+      "mean_icp_mmhg": 10.75,
+      "cpp_mmhg": 85.06,
+      "systolic_bp": 124.3,
+      "diastolic_bp": 81.6
+    },
+    {
+      "t_hours": 70,
+      "timestamp": "2026-06-26T20:54:25.338920",
+      "mean_icp_mmhg": 10.47,
+      "cpp_mmhg": 82.46,
+      "systolic_bp": 116.2,
+      "diastolic_bp": 81.3
+    },
+    {
+      "t_hours": 71,
+      "timestamp": "2026-06-26T21:54:25.338920",
+      "mean_icp_mmhg": 10.27,
+      "cpp_mmhg": 86.19,
+      "systolic_bp": 125.0,
+      "diastolic_bp": 82.2
+    },
+    {
+      "t_hours": 72,
+      "timestamp": "2026-06-26T22:54:25.338920",
+      "mean_icp_mmhg": 10.53,
+      "cpp_mmhg": 84.03,
+      "systolic_bp": 120.0,
+      "diastolic_bp": 81.8
+    },
+    {
+      "t_hours": 73,
+      "timestamp": "2026-06-26T23:54:25.338920",
+      "mean_icp_mmhg": 9.78,
+      "cpp_mmhg": 87.07,
+      "systolic_bp": 123.2,
+      "diastolic_bp": 83.7
+    },
+    {
+      "t_hours": 74,
+      "timestamp": "2026-06-27T00:54:25.338920",
+      "mean_icp_mmhg": 10.22,
+      "cpp_mmhg": 86.38,
+      "systolic_bp": 123.4,
+      "diastolic_bp": 83.2
+    },
+    {
+      "t_hours": 75,
+      "timestamp": "2026-06-27T01:54:25.338920",
+      "mean_icp_mmhg": 10.82,
+      "cpp_mmhg": 79.75,
+      "systolic_bp": 121.7,
+      "diastolic_bp": 75.0
+    },
+    {
+      "t_hours": 76,
+      "timestamp": "2026-06-27T02:54:25.338920",
+      "mean_icp_mmhg": 10.79,
+      "cpp_mmhg": 89.45,
+      "systolic_bp": 126.9,
+      "diastolic_bp": 86.9
+    },
+    {
+      "t_hours": 77,
+      "timestamp": "2026-06-27T03:54:25.338920",
+      "mean_icp_mmhg": 10.27,
+      "cpp_mmhg": 81.08,
+      "systolic_bp": 116.2,
+      "diastolic_bp": 78.9
+    },
+    {
+      "t_hours": 78,
+      "timestamp": "2026-06-27T04:54:25.338920",
+      "mean_icp_mmhg": 9.37,
+      "cpp_mmhg": 88.34,
+      "systolic_bp": 122.7,
+      "diastolic_bp": 85.2
+    },
+    {
+      "t_hours": 79,
+      "timestamp": "2026-06-27T05:54:25.338920",
+      "mean_icp_mmhg": 9.06,
+      "cpp_mmhg": 85.71,
+      "systolic_bp": 128.4,
+      "diastolic_bp": 78.0
+    },
+    {
+      "t_hours": 80,
+      "timestamp": "2026-06-27T06:54:25.338920",
+      "mean_icp_mmhg": 9.15,
+      "cpp_mmhg": 88.78,
+      "systolic_bp": 123.0,
+      "diastolic_bp": 85.4
+    },
+    {
+      "t_hours": 81,
+      "timestamp": "2026-06-27T07:54:25.338920",
+      "mean_icp_mmhg": 10.08,
+      "cpp_mmhg": 86.75,
+      "systolic_bp": 117.5,
+      "diastolic_bp": 86.5
+    },
+    {
+      "t_hours": 82,
+      "timestamp": "2026-06-27T08:54:25.338920",
+      "mean_icp_mmhg": 9.49,
+      "cpp_mmhg": 88.38,
+      "systolic_bp": 132.1,
+      "diastolic_bp": 80.7
+    },
+    {
+      "t_hours": 83,
+      "timestamp": "2026-06-27T09:54:25.338920",
+      "mean_icp_mmhg": 9.31,
+      "cpp_mmhg": 83.83,
+      "systolic_bp": 119.4,
+      "diastolic_bp": 80.0
+    },
+    {
+      "t_hours": 84,
+      "timestamp": "2026-06-27T10:54:25.338920",
+      "mean_icp_mmhg": 9.18,
+      "cpp_mmhg": 86.39,
+      "systolic_bp": 126.5,
+      "diastolic_bp": 80.1
+    },
+    {
+      "t_hours": 85,
+      "timestamp": "2026-06-27T11:54:25.338920",
+      "mean_icp_mmhg": 9.9,
+      "cpp_mmhg": 82.17,
+      "systolic_bp": 117.7,
+      "diastolic_bp": 79.3
+    },
+    {
+      "t_hours": 86,
+      "timestamp": "2026-06-27T12:54:25.338920",
+      "mean_icp_mmhg": 9.59,
+      "cpp_mmhg": 87.46,
+      "systolic_bp": 123.9,
+      "diastolic_bp": 83.6
+    },
+    {
+      "t_hours": 87,
+      "timestamp": "2026-06-27T13:54:25.338920",
+      "mean_icp_mmhg": 8.88,
+      "cpp_mmhg": 87.63,
+      "systolic_bp": 123.6,
+      "diastolic_bp": 83.0
+    },
+    {
+      "t_hours": 88,
+      "timestamp": "2026-06-27T14:54:25.338920",
+      "mean_icp_mmhg": 9.16,
+      "cpp_mmhg": 83.04,
+      "systolic_bp": 127.4,
+      "diastolic_bp": 74.6
+    },
+    {
+      "t_hours": 89,
+      "timestamp": "2026-06-27T15:54:25.338920",
+      "mean_icp_mmhg": 9.17,
+      "cpp_mmhg": 85.49,
+      "systolic_bp": 122.6,
+      "diastolic_bp": 80.7
+    },
+    {
+      "t_hours": 90,
+      "timestamp": "2026-06-27T16:54:25.338920",
+      "mean_icp_mmhg": 8.47,
+      "cpp_mmhg": 88.38,
+      "systolic_bp": 125.0,
+      "diastolic_bp": 82.8
+    },
+    {
+      "t_hours": 91,
+      "timestamp": "2026-06-27T17:54:25.338920",
+      "mean_icp_mmhg": 8.65,
+      "cpp_mmhg": 84.6,
+      "systolic_bp": 120.6,
+      "diastolic_bp": 79.6
+    },
+    {
+      "t_hours": 92,
+      "timestamp": "2026-06-27T18:54:25.338920",
+      "mean_icp_mmhg": 8.47,
+      "cpp_mmhg": 85.33,
+      "systolic_bp": 120.5,
+      "diastolic_bp": 80.5
+    },
+    {
+      "t_hours": 93,
+      "timestamp": "2026-06-27T19:54:25.338920",
+      "mean_icp_mmhg": 8.95,
+      "cpp_mmhg": 87.61,
+      "systolic_bp": 126.7,
+      "diastolic_bp": 81.5
+    },
+    {
+      "t_hours": 94,
+      "timestamp": "2026-06-27T20:54:25.338920",
+      "mean_icp_mmhg": 9.03,
+      "cpp_mmhg": 86.54,
+      "systolic_bp": 127.8,
+      "diastolic_bp": 79.5
+    },
+    {
+      "t_hours": 95,
+      "timestamp": "2026-06-27T21:54:25.338920",
+      "mean_icp_mmhg": 8.89,
+      "cpp_mmhg": 87.47,
+      "systolic_bp": 119.5,
+      "diastolic_bp": 84.8
+    },
+    {
+      "t_hours": 96,
+      "timestamp": "2026-06-27T22:54:25.338920",
+      "mean_icp_mmhg": 8.06,
+      "cpp_mmhg": 92.83,
+      "systolic_bp": 130.9,
+      "diastolic_bp": 85.9
+    },
+    {
+      "t_hours": 97,
+      "timestamp": "2026-06-27T23:54:25.338920",
+      "mean_icp_mmhg": 8.73,
+      "cpp_mmhg": 94.19,
+      "systolic_bp": 130.7,
+      "diastolic_bp": 89.0
+    },
+    {
+      "t_hours": 98,
+      "timestamp": "2026-06-28T00:54:25.338920",
+      "mean_icp_mmhg": 8.57,
+      "cpp_mmhg": 85.66,
+      "systolic_bp": 121.8,
+      "diastolic_bp": 80.5
+    },
+    {
+      "t_hours": 99,
+      "timestamp": "2026-06-28T01:54:25.338920",
+      "mean_icp_mmhg": 8.46,
+      "cpp_mmhg": 81.8,
+      "systolic_bp": 116.5,
+      "diastolic_bp": 77.1
+    },
+    {
+      "t_hours": 100,
+      "timestamp": "2026-06-28T02:54:25.338920",
+      "mean_icp_mmhg": 8.49,
+      "cpp_mmhg": 93.05,
+      "systolic_bp": 139.2,
+      "diastolic_bp": 82.7
+    },
+    {
+      "t_hours": 101,
+      "timestamp": "2026-06-28T03:54:25.338920",
+      "mean_icp_mmhg": 8.28,
+      "cpp_mmhg": 92.45,
+      "systolic_bp": 136.6,
+      "diastolic_bp": 82.8
+    },
+    {
+      "t_hours": 102,
+      "timestamp": "2026-06-28T04:54:25.338920",
+      "mean_icp_mmhg": 8.36,
+      "cpp_mmhg": 91.83,
+      "systolic_bp": 137.7,
+      "diastolic_bp": 81.4
+    },
+    {
+      "t_hours": 103,
+      "timestamp": "2026-06-28T05:54:25.338920",
+      "mean_icp_mmhg": 8.09,
+      "cpp_mmhg": 89.25,
+      "systolic_bp": 129.7,
+      "diastolic_bp": 81.2
+    },
+    {
+      "t_hours": 104,
+      "timestamp": "2026-06-28T06:54:25.338920",
+      "mean_icp_mmhg": 8.02,
+      "cpp_mmhg": 88.95,
+      "systolic_bp": 124.5,
+      "diastolic_bp": 83.2
+    },
+    {
+      "t_hours": 105,
+      "timestamp": "2026-06-28T07:54:25.338920",
+      "mean_icp_mmhg": 7.88,
+      "cpp_mmhg": 93.87,
+      "systolic_bp": 133.3,
+      "diastolic_bp": 86.0
+    },
+    {
+      "t_hours": 106,
+      "timestamp": "2026-06-28T08:54:25.338920",
+      "mean_icp_mmhg": 7.43,
+      "cpp_mmhg": 85.41,
+      "systolic_bp": 117.3,
+      "diastolic_bp": 80.6
+    },
+    {
+      "t_hours": 107,
+      "timestamp": "2026-06-28T09:54:25.338920",
+      "mean_icp_mmhg": 8.11,
+      "cpp_mmhg": 90.33,
+      "systolic_bp": 131.6,
+      "diastolic_bp": 81.9
+    },
+    {
+      "t_hours": 108,
+      "timestamp": "2026-06-28T10:54:25.338920",
+      "mean_icp_mmhg": 7.76,
+      "cpp_mmhg": 87.16,
+      "systolic_bp": 117.5,
+      "diastolic_bp": 83.6
+    },
+    {
+      "t_hours": 109,
+      "timestamp": "2026-06-28T11:54:25.338920",
+      "mean_icp_mmhg": 7.31,
+      "cpp_mmhg": 93.05,
+      "systolic_bp": 131.4,
+      "diastolic_bp": 84.9
+    },
+    {
+      "t_hours": 110,
+      "timestamp": "2026-06-28T12:54:25.338920",
+      "mean_icp_mmhg": 8.53,
+      "cpp_mmhg": 87.16,
+      "systolic_bp": 127.3,
+      "diastolic_bp": 79.9
+    },
+    {
+      "t_hours": 111,
+      "timestamp": "2026-06-28T13:54:25.338920",
+      "mean_icp_mmhg": 8.57,
+      "cpp_mmhg": 81.7,
+      "systolic_bp": 126.1,
+      "diastolic_bp": 72.4
+    },
+    {
+      "t_hours": 112,
+      "timestamp": "2026-06-28T14:54:25.338920",
+      "mean_icp_mmhg": 7.68,
+      "cpp_mmhg": 87.42,
+      "systolic_bp": 117.8,
+      "diastolic_bp": 83.8
+    },
+    {
+      "t_hours": 113,
+      "timestamp": "2026-06-28T15:54:25.338920",
+      "mean_icp_mmhg": 7.56,
+      "cpp_mmhg": 82.26,
+      "systolic_bp": 109.3,
+      "diastolic_bp": 80.1
+    },
+    {
+      "t_hours": 114,
+      "timestamp": "2026-06-28T16:54:25.338920",
+      "mean_icp_mmhg": 7.96,
+      "cpp_mmhg": 85.76,
+      "systolic_bp": 130.5,
+      "diastolic_bp": 75.3
+    },
+    {
+      "t_hours": 115,
+      "timestamp": "2026-06-28T17:54:25.338920",
+      "mean_icp_mmhg": 7.4,
+      "cpp_mmhg": 90.53,
+      "systolic_bp": 137.1,
+      "diastolic_bp": 78.3
+    },
+    {
+      "t_hours": 116,
+      "timestamp": "2026-06-28T18:54:25.338920",
+      "mean_icp_mmhg": 7.13,
+      "cpp_mmhg": 93.65,
+      "systolic_bp": 121.8,
+      "diastolic_bp": 90.3
+    },
+    {
+      "t_hours": 117,
+      "timestamp": "2026-06-28T19:54:25.338920",
+      "mean_icp_mmhg": 7.43,
+      "cpp_mmhg": 84.97,
+      "systolic_bp": 119.1,
+      "diastolic_bp": 79.0
+    },
+    {
+      "t_hours": 118,
+      "timestamp": "2026-06-28T20:54:25.338920",
+      "mean_icp_mmhg": 7.4,
+      "cpp_mmhg": 86.45,
+      "systolic_bp": 120.7,
+      "diastolic_bp": 80.4
+    },
+    {
+      "t_hours": 119,
+      "timestamp": "2026-06-28T21:54:25.338920",
+      "mean_icp_mmhg": 6.99,
+      "cpp_mmhg": 89.55,
+      "systolic_bp": 120.2,
+      "diastolic_bp": 84.7
+    },
+    {
+      "t_hours": 120,
+      "timestamp": "2026-06-28T22:54:25.338920",
+      "mean_icp_mmhg": 7.45,
+      "cpp_mmhg": 93.66,
+      "systolic_bp": 129.9,
+      "diastolic_bp": 86.7
+    },
+    {
+      "t_hours": 121,
+      "timestamp": "2026-06-28T23:54:25.338920",
+      "mean_icp_mmhg": 7.4,
+      "cpp_mmhg": 91.54,
+      "systolic_bp": 128.0,
+      "diastolic_bp": 84.4
+    },
+    {
+      "t_hours": 122,
+      "timestamp": "2026-06-29T00:54:25.338920",
+      "mean_icp_mmhg": 6.18,
+      "cpp_mmhg": 93.7,
+      "systolic_bp": 137.4,
+      "diastolic_bp": 81.1
+    },
+    {
+      "t_hours": 123,
+      "timestamp": "2026-06-29T01:54:25.338920",
+      "mean_icp_mmhg": 7.02,
+      "cpp_mmhg": 86.51,
+      "systolic_bp": 136.9,
+      "diastolic_bp": 71.8
+    },
+    {
+      "t_hours": 124,
+      "timestamp": "2026-06-29T02:54:25.338920",
+      "mean_icp_mmhg": 6.46,
+      "cpp_mmhg": 91.46,
+      "systolic_bp": 126.7,
+      "diastolic_bp": 83.5
+    },
+    {
+      "t_hours": 125,
+      "timestamp": "2026-06-29T03:54:25.338920",
+      "mean_icp_mmhg": 7.43,
+      "cpp_mmhg": 91.35,
+      "systolic_bp": 130.5,
+      "diastolic_bp": 82.9
+    },
+    {
+      "t_hours": 126,
+      "timestamp": "2026-06-29T04:54:25.338920",
+      "mean_icp_mmhg": 6.96,
+      "cpp_mmhg": 86.36,
+      "systolic_bp": 118.4,
+      "diastolic_bp": 80.8
+    },
+    {
+      "t_hours": 127,
+      "timestamp": "2026-06-29T05:54:25.338920",
+      "mean_icp_mmhg": 6.61,
+      "cpp_mmhg": 86.34,
+      "systolic_bp": 119.2,
+      "diastolic_bp": 79.8
+    },
+    {
+      "t_hours": 128,
+      "timestamp": "2026-06-29T06:54:25.338920",
+      "mean_icp_mmhg": 6.92,
+      "cpp_mmhg": 92.86,
+      "systolic_bp": 138.4,
+      "diastolic_bp": 80.5
+    },
+    {
+      "t_hours": 129,
+      "timestamp": "2026-06-29T07:54:25.338920",
+      "mean_icp_mmhg": 7.35,
+      "cpp_mmhg": 83.59,
+      "systolic_bp": 121.1,
+      "diastolic_bp": 75.9
+    },
+    {
+      "t_hours": 130,
+      "timestamp": "2026-06-29T08:54:25.338920",
+      "mean_icp_mmhg": 6.86,
+      "cpp_mmhg": 93.13,
+      "systolic_bp": 131.4,
+      "diastolic_bp": 84.3
+    },
+    {
+      "t_hours": 131,
+      "timestamp": "2026-06-29T09:54:25.338920",
+      "mean_icp_mmhg": 6.73,
+      "cpp_mmhg": 87.52,
+      "systolic_bp": 129.5,
+      "diastolic_bp": 76.6
+    },
+    {
+      "t_hours": 132,
+      "timestamp": "2026-06-29T10:54:25.338920",
+      "mean_icp_mmhg": 6.74,
+      "cpp_mmhg": 84.85,
+      "systolic_bp": 119.6,
+      "diastolic_bp": 77.6
+    },
+    {
+      "t_hours": 133,
+      "timestamp": "2026-06-29T11:54:25.338920",
+      "mean_icp_mmhg": 6.58,
+      "cpp_mmhg": 91.56,
+      "systolic_bp": 127.3,
+      "diastolic_bp": 83.6
+    },
+    {
+      "t_hours": 134,
+      "timestamp": "2026-06-29T12:54:25.338920",
+      "mean_icp_mmhg": 6.83,
+      "cpp_mmhg": 92.35,
+      "systolic_bp": 127.4,
+      "diastolic_bp": 85.1
+    },
+    {
+      "t_hours": 135,
+      "timestamp": "2026-06-29T13:54:25.338920",
+      "mean_icp_mmhg": 6.57,
+      "cpp_mmhg": 88.32,
+      "systolic_bp": 124.2,
+      "diastolic_bp": 80.2
+    },
+    {
+      "t_hours": 136,
+      "timestamp": "2026-06-29T14:54:25.338920",
+      "mean_icp_mmhg": 7.25,
+      "cpp_mmhg": 81.04,
+      "systolic_bp": 114.3,
+      "diastolic_bp": 75.3
+    },
+    {
+      "t_hours": 137,
+      "timestamp": "2026-06-29T15:54:25.338920",
+      "mean_icp_mmhg": 6.59,
+      "cpp_mmhg": 85.15,
+      "systolic_bp": 128.7,
+      "diastolic_bp": 73.3
+    },
+    {
+      "t_hours": 138,
+      "timestamp": "2026-06-29T16:54:25.338920",
+      "mean_icp_mmhg": 7.45,
+      "cpp_mmhg": 93.64,
+      "systolic_bp": 136.2,
+      "diastolic_bp": 83.5
+    },
+    {
+      "t_hours": 139,
+      "timestamp": "2026-06-29T17:54:25.338920",
+      "mean_icp_mmhg": 7.32,
+      "cpp_mmhg": 85.19,
+      "systolic_bp": 123.1,
+      "diastolic_bp": 77.2
+    },
+    {
+      "t_hours": 140,
+      "timestamp": "2026-06-29T18:54:25.338920",
+      "mean_icp_mmhg": 6.62,
+      "cpp_mmhg": 88.13,
+      "systolic_bp": 121.8,
+      "diastolic_bp": 81.2
+    },
+    {
+      "t_hours": 141,
+      "timestamp": "2026-06-29T19:54:25.338920",
+      "mean_icp_mmhg": 5.88,
+      "cpp_mmhg": 85.45,
+      "systolic_bp": 110.1,
+      "diastolic_bp": 81.9
+    },
+    {
+      "t_hours": 142,
+      "timestamp": "2026-06-29T20:54:25.338920",
+      "mean_icp_mmhg": 6.33,
+      "cpp_mmhg": 93.96,
+      "systolic_bp": 138.1,
+      "diastolic_bp": 81.4
+    },
+    {
+      "t_hours": 143,
+      "timestamp": "2026-06-29T21:54:25.338920",
+      "mean_icp_mmhg": 6.48,
+      "cpp_mmhg": 88.01,
+      "systolic_bp": 124.2,
+      "diastolic_bp": 79.6
+    },
+    {
+      "t_hours": 144,
+      "timestamp": "2026-06-29T22:54:25.338920",
+      "mean_icp_mmhg": 6.29,
+      "cpp_mmhg": 89.71,
+      "systolic_bp": 117.1,
+      "diastolic_bp": 85.5
+    },
+    {
+      "t_hours": 145,
+      "timestamp": "2026-06-29T23:54:25.338920",
+      "mean_icp_mmhg": 6.53,
+      "cpp_mmhg": 90.87,
+      "systolic_bp": 126.6,
+      "diastolic_bp": 82.8
+    },
+    {
+      "t_hours": 146,
+      "timestamp": "2026-06-30T00:54:25.338920",
+      "mean_icp_mmhg": 6.51,
+      "cpp_mmhg": 92.52,
+      "systolic_bp": 131.7,
+      "diastolic_bp": 82.7
+    },
+    {
+      "t_hours": 147,
+      "timestamp": "2026-06-30T01:54:25.338920",
+      "mean_icp_mmhg": 6.23,
+      "cpp_mmhg": 80.59,
+      "systolic_bp": 113.4,
+      "diastolic_bp": 73.6
+    },
+    {
+      "t_hours": 148,
+      "timestamp": "2026-06-30T02:54:25.338920",
+      "mean_icp_mmhg": 6.35,
+      "cpp_mmhg": 83.24,
+      "systolic_bp": 113.3,
+      "diastolic_bp": 77.7
+    },
+    {
+      "t_hours": 149,
+      "timestamp": "2026-06-30T03:54:25.338920",
+      "mean_icp_mmhg": 6.51,
+      "cpp_mmhg": 80.77,
+      "systolic_bp": 124.6,
+      "diastolic_bp": 68.6
+    },
+    {
+      "t_hours": 150,
+      "timestamp": "2026-06-30T04:54:25.338920",
+      "mean_icp_mmhg": 7.48,
+      "cpp_mmhg": 90.23,
+      "systolic_bp": 126.8,
+      "diastolic_bp": 83.1
+    },
+    {
+      "t_hours": 151,
+      "timestamp": "2026-06-30T05:54:25.338920",
+      "mean_icp_mmhg": 6.9,
+      "cpp_mmhg": 92.34,
+      "systolic_bp": 138.8,
+      "diastolic_bp": 79.5
+    },
+    {
+      "t_hours": 152,
+      "timestamp": "2026-06-30T06:54:25.338920",
+      "mean_icp_mmhg": 6.33,
+      "cpp_mmhg": 86.62,
+      "systolic_bp": 122.5,
+      "diastolic_bp": 78.2
+    },
+    {
+      "t_hours": 153,
+      "timestamp": "2026-06-30T07:54:25.338920",
+      "mean_icp_mmhg": 6.01,
+      "cpp_mmhg": 90.43,
+      "systolic_bp": 128.5,
+      "diastolic_bp": 80.4
+    },
+    {
+      "t_hours": 154,
+      "timestamp": "2026-06-30T08:54:25.338920",
+      "mean_icp_mmhg": 6.81,
+      "cpp_mmhg": 88.21,
+      "systolic_bp": 131.0,
+      "diastolic_bp": 77.0
+    },
+    {
+      "t_hours": 155,
+      "timestamp": "2026-06-30T09:54:25.338920",
+      "mean_icp_mmhg": 5.68,
+      "cpp_mmhg": 94.2,
+      "systolic_bp": 125.9,
+      "diastolic_bp": 86.9
+    },
+    {
+      "t_hours": 156,
+      "timestamp": "2026-06-30T10:54:25.338920",
+      "mean_icp_mmhg": 6.11,
+      "cpp_mmhg": 93.81,
+      "systolic_bp": 117.1,
+      "diastolic_bp": 91.3
+    },
+    {
+      "t_hours": 157,
+      "timestamp": "2026-06-30T11:54:25.338920",
+      "mean_icp_mmhg": 5.79,
+      "cpp_mmhg": 94.66,
+      "systolic_bp": 130.4,
+      "diastolic_bp": 85.5
+    },
+    {
+      "t_hours": 158,
+      "timestamp": "2026-06-30T12:54:25.338920",
+      "mean_icp_mmhg": 6.66,
+      "cpp_mmhg": 89.38,
+      "systolic_bp": 127.5,
+      "diastolic_bp": 80.3
+    },
+    {
+      "t_hours": 159,
+      "timestamp": "2026-06-30T13:54:25.338920",
+      "mean_icp_mmhg": 6.4,
+      "cpp_mmhg": 89.22,
+      "systolic_bp": 120.0,
+      "diastolic_bp": 83.4
+    },
+    {
+      "t_hours": 160,
+      "timestamp": "2026-06-30T14:54:25.338920",
+      "mean_icp_mmhg": 6.2,
+      "cpp_mmhg": 88.66,
+      "systolic_bp": 117.8,
+      "diastolic_bp": 83.4
+    },
+    {
+      "t_hours": 161,
+      "timestamp": "2026-06-30T15:54:25.338920",
+      "mean_icp_mmhg": 6.74,
+      "cpp_mmhg": 89.52,
+      "systolic_bp": 123.8,
+      "diastolic_bp": 82.5
+    },
+    {
+      "t_hours": 162,
+      "timestamp": "2026-06-30T16:54:25.338920",
+      "mean_icp_mmhg": 7.27,
+      "cpp_mmhg": 90.58,
+      "systolic_bp": 128.9,
+      "diastolic_bp": 82.3
+    },
+    {
+      "t_hours": 163,
+      "timestamp": "2026-06-30T17:54:25.338920",
+      "mean_icp_mmhg": 6.18,
+      "cpp_mmhg": 91.84,
+      "systolic_bp": 123.7,
+      "diastolic_bp": 85.2
+    },
+    {
+      "t_hours": 164,
+      "timestamp": "2026-06-30T18:54:25.338920",
+      "mean_icp_mmhg": 6.39,
+      "cpp_mmhg": 91.22,
+      "systolic_bp": 133.7,
+      "diastolic_bp": 79.5
+    },
+    {
+      "t_hours": 165,
+      "timestamp": "2026-06-30T19:54:25.338920",
+      "mean_icp_mmhg": 6.9,
+      "cpp_mmhg": 89.01,
+      "systolic_bp": 125.3,
+      "diastolic_bp": 81.2
+    },
+    {
+      "t_hours": 166,
+      "timestamp": "2026-06-30T20:54:25.338920",
+      "mean_icp_mmhg": 6.25,
+      "cpp_mmhg": 87.33,
+      "systolic_bp": 123.2,
+      "diastolic_bp": 78.7
+    },
+    {
+      "t_hours": 167,
+      "timestamp": "2026-06-30T21:54:25.338920",
+      "mean_icp_mmhg": 5.83,
+      "cpp_mmhg": 87.4,
+      "systolic_bp": 125.9,
+      "diastolic_bp": 76.9
+    },
+    {
+      "t_hours": 168,
+      "timestamp": "2026-06-30T22:54:25.338920",
+      "mean_icp_mmhg": 6.63,
+      "cpp_mmhg": 87.87,
+      "systolic_bp": 115.0,
+      "diastolic_bp": 84.2
+    }
+  ],
+  "medications": [
+    {
+      "timestamp": "2026-06-23T21:54:25.338920",
+      "drug": "Dexamethasone",
+      "dose_mg": 8.0,
+      "route": "IV",
+      "indication": "Pre-operative craniotomy edema load"
+    },
+    {
+      "timestamp": "2026-06-24T06:54:25.338920",
+      "drug": "Dexamethasone",
+      "dose_mg": 4.0,
+      "route": "IV",
+      "indication": "Post-operative maintenance"
+    },
+    {
+      "timestamp": "2026-06-24T14:54:25.338920",
+      "drug": "Dexamethasone",
+      "dose_mg": 4.0,
+      "route": "IV",
+      "indication": "Post-operative maintenance"
+    },
+    {
+      "timestamp": "2026-06-24T22:54:25.338920",
+      "drug": "Dexamethasone",
+      "dose_mg": 4.0,
+      "route": "IV",
+      "indication": "Post-operative maintenance"
+    },
+    {
+      "timestamp": "2026-06-25T06:54:25.338920",
+      "drug": "Dexamethasone",
+      "dose_mg": 4.0,
+      "route": "IV",
+      "indication": "Post-operative maintenance"
+    },
+    {
+      "timestamp": "2026-06-25T22:54:25.338920",
+      "drug": "Dexamethasone",
+      "dose_mg": 4.0,
+      "route": "PO",
+      "indication": "Post-operative maintenance (step-down)"
+    }
+  ]
+}

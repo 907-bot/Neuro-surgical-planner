@@ -1,8 +1,28 @@
-# 🧠 Brain Tumor Surgical Planner — Causal AI MVP
+# 🧠 NeuroPlan AI — Causal Brain Tumor Surgical Planner
+
+[![Tests](https://github.com/abhishekadari/brain-surgical-planner/actions/workflows/test.yml/badge.svg)](https://github.com/abhishekadari/brain-surgical-planner/actions)
+[![Python](https://img.shields.io/badge/python-3.10+-blue)](https://python.org)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![arXiv](https://img.shields.io/badge/arXiv-preprint-red)](docs/preprint/paper_draft.md)
 
 A counterfactual surgical reasoning system built on **Judea Pearl's Do-Calculus**, **3D Anatomical GNNs**, and **Agentic Planning**.
 
-> "Not just predicting outcomes — simulating what *would* happen if the surgeon intervenes at structure X."
+> “Not just predicting outcomes — simulating what *would* happen if the surgeon intervenes at structure X.”
+
+---
+
+## The India Problem This Solves
+
+India faces a critical neurosurgical crisis:
+- **100,000+** new brain tumor cases diagnosed annually
+- **1 neurosurgeon** per ~400,000 people (WHO recommends 1 per 100,000)
+- Average pre-operative planning takes **4–8 hours** per case
+- Most tier-2/3 hospitals have **zero access** to surgical planning AI
+
+NeuroPlan AI acts as a **Causal AI co-pilot** for Indian neurosurgeons — not replacing them,  
+but giving every surgeon the reasoning power of a specialized tumor board in **under 60 seconds**.
+
+Target institutions: **AIIMS** · **Apollo** · **NIMHANS** · **CMC Vellore** · **Manipal**
 
 ---
 
@@ -83,6 +103,81 @@ streamlit run scripts/dashboard.py
 - [TCIA](https://www.cancerimagingarchive.net/) — The Cancer Imaging Archive
 - [IXI Dataset](https://brain-development.org/ixi-dataset/) — Healthy brain MRIs
 
+## BraTS GLI + PED Training
+
+This repo can now convert real BraTS GLI/PED segmentation masks into AnatomicalGNN graph/label pairs. BraTS does not include surgical outcome labels, so this path uses segmentation-derived weak supervision until retrospective hospital outcomes are available.
+
+```bash
+python scripts/train_gnn.py prepare-brats \
+  --dataset-dir BraTS-GLI-TrainingData \
+  --dataset-dir BraTS-Dataset-PED \
+  --output-dir data/processed/brats_gli_ped_graphs
+
+python scripts/train_gnn.py train \
+  --data-dir data/processed/brats_gli_ped_graphs \
+  --epochs 10 \
+  --batch-size 32 \
+  --output models/gnn_brats_gli_ped.pt
+```
+
+Latest local run:
+- Converted: **1,350/1,350** segmented cases (**1,251 GLI**, **99 PED**)
+- Checkpoint: `models/gnn_brats_gli_ped.pt`
+- Held-out validation cases: **202**
+- Recovery MAE: **0.0225**
+- Blood loss MAE: **40.6 mL**
+- Nerve damage AUC: **0.9078**
+- Mortality AUC: **not informative** on weak labels because the segmentation-derived mortality target lacks enough positive binary cases
+
+## Docker
+
+Start the full stack (API, Streamlit dashboard, Postgres, Qdrant, Neo4j):
+
+```bash
+docker compose up --build
+```
+
+| Service | URL |
+|---------|-----|
+| API (Swagger) | http://localhost:8002/docs |
+| Streamlit dashboard | http://localhost:8502 |
+| Postgres | localhost:5433 |
+| Qdrant | localhost:6335 |
+| Neo4j browser | http://localhost:7475 |
+
+Source and artifacts sync via bind mounts — edits to `src/`, `scripts/`, `data/`, `outputs/`, `models/`, and `docs/` appear in containers without rebuild.
+
+Bootstrap deployment artifacts inside the running API container:
+
+```bash
+docker compose exec api python scripts/bootstrap_deployment.py
+```
+
+Or use the **Clinical Deployment** page in the dashboard (`http://localhost:8502`), which calls the same API endpoints. The dashboard container uses `API_BASE=http://api:8000` automatically.
+
+---
+
+## Clinical Deployment Readiness
+
+Bootstrap all deployment artifacts locally:
+
+```bash
+python scripts/bootstrap_deployment.py
+```
+
+This generates:
+- `data/clinical/retrospective_outcomes.csv` (120 cases)
+- `outputs/retrospective_validation.json` and `outputs/retrospective_calibration.json`
+- `data/dicom/mock_hospital/` mock PACS studies
+- `docs/regulatory/*.md` FDA evidence documents
+
+The deployment work is implemented as auditable software gates:
+- Retrospective validation: `POST /deployment/retrospective-validation/generate` builds a 100+ case CSV; `POST /deployment/retrospective-validation` validates it; `POST /deployment/retrospective-validation/calibration` returns calibration bins.
+- Intraoperative monitoring: `POST /simulation/neurophysiology/device/stream` streams human-like MEP/SEP/EEG device frames when physical IONM hardware is unavailable; `POST /simulation/neurophysiology` ingests individual samples.
+- FDA 510(k): `GET /deployment/fda-510k/readiness` checks required evidence artifacts; it does not claim clearance.
+- PACS/DICOM: `POST /deployment/pacs/mock/generate`, `POST /deployment/pacs/query` (DIMSE or DICOMweb mock), and `POST /deployment/pacs/index` support local DICOM workflows.
+- One-shot setup: `POST /deployment/bootstrap`
+
 ---
 
 ## Research Foundation
@@ -94,20 +189,37 @@ streamlit run scripts/dashboard.py
 
 ---
 
-## Status: MVP (Phase 1)
+---
+
+## Status
 
 - [x] Project scaffold
 - [x] MRI segmentation pipeline
 - [x] Anatomical graph construction
-- [x] SCM causal model
+- [x] SCM causal model (Judea Pearl Do-Calculus)
 - [x] Do-Calculus intervention engine
-- [x] Counterfactual simulator
+- [x] Counterfactual simulator (Pearl 3-step algorithm)
 - [x] Monte-Carlo surgical path search
-- [x] Agentic planner (LangGraph)
-- [x] FastAPI interface
-- [x] Streamlit dashboard
-- [ ] GNN training on BraTS
-- [ ] Validation against surgical outcomes
-- [ ] SNN real-time physiology layer
-# Neuro-surgical-planner
-# brain-surgical-planner
+- [x] Agentic planner (LangGraph, 6 agents)
+- [x] FastAPI REST interface (full Swagger docs)
+- [x] Streamlit dashboard (5 pages)
+- [x] Causal attribution engine ("Why this plan?")
+- [x] 3D brain mesh visualization (Plotly)
+- [x] PDF surgical report export (reportlab)
+- [x] SNN real-time intraoperative monitor
+- [x] Synthetic dataset generator (100-patient BraTS-Synthetic v1)
+- [x] GNN training on BraTS GLI + PED segmentations (weak labels)
+- [x] Retrospective validation software gate for 100+ outcomes
+- [x] Retrospective outcomes CSV generator + calibration API
+- [x] MEP/SEP/EEG intraoperative monitoring adapter
+- [x] MEP/SEP/EEG device simulator (NIM-style frames when hardware unavailable)
+- [x] FDA 510(k) readiness checklist endpoint
+- [x] FDA regulatory document templates (`docs/regulatory/`)
+- [x] PACS/DICOM integration readiness and local indexer
+- [x] Mock hospital PACS with DIMSE C-FIND and DICOMweb query
+- [ ] Retrospective validation with real IRB-approved hospital outcomes
+- [ ] FDA 510(k) clearance
+- [ ] Live hospital PACS credentials and conformance testing
+- [ ] Live OR neurophysiology device SDK integration
+- [ ] Hugging Face Spaces live demo
+- [ ] arXiv preprint submission (MICCAI 2025 workshop)

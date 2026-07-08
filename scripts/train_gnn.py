@@ -19,6 +19,19 @@ Usage:
         --checkpoint models/gnn_checkpoint.pt \
         --data-dir data/processed/graphs
 
+    # Prepare real BraTS GLI + PED segmentations as weakly supervised graphs
+    python scripts/train_gnn.py prepare-brats \
+        --dataset-dir BraTS-GLI-TrainingData \
+        --dataset-dir BraTS-Dataset-PED \
+        --output-dir data/processed/brats_graphs
+
+    # Prepare and train on GLI training + PED in one command
+    python scripts/train_gnn.py train-brats \
+        --dataset-dir BraTS-GLI-TrainingData \
+        --dataset-dir BraTS-Dataset-PED \
+        --epochs 30 \
+        --output models/gnn_brats_gli_ped.pt
+
 Data format expected in --data-dir:
     Each .json file is a processed anatomical graph
     (output of AnatomicalGraphBuilder.to_json())
@@ -279,6 +292,40 @@ def train(args):
     benchmark(args.output, args.data_dir)
 
 
+def prepare_brats(args):
+    """Convert BraTS segmentations to graph JSON files."""
+    from src.imaging.brats_dataset import prepare_brats_graphs
+
+    summary = prepare_brats_graphs(
+        dataset_dirs=args.dataset_dir,
+        output_dir=args.output_dir,
+        max_cases=args.max_cases,
+    )
+    console.print("[bold green]BraTS preparation complete[/bold green]")
+    console.print_json(json.dumps(summary.to_dict()))
+    return summary
+
+
+def train_brats(args):
+    """Prepare BraTS GLI/PED graphs and train AnatomicalGNN."""
+    summary = prepare_brats(args)
+    if summary.converted_cases == 0:
+        console.print("[red]No segmented BraTS cases were converted; cannot train.[/red]")
+        return
+
+    class TrainArgs:
+        data_dir = args.output_dir
+        epochs = args.epochs
+        batch_size = args.batch_size
+        lr = args.lr
+        hidden_channels = args.hidden_channels
+        num_layers = args.num_layers
+        output = args.output
+        patience = args.patience
+
+    train(TrainArgs())
+
+
 # ─── Benchmark ───────────────────────────────────────────────────────────────
 def benchmark(checkpoint_path: str, data_dir: str = "data/processed/graphs"):
     """
@@ -502,6 +549,29 @@ if __name__ == "__main__":
     gen_parser.add_argument("--output-dir", default="data/processed/graphs")
     gen_parser.add_argument("--n-patients", type=int, default=100)
 
+    # prepare real BraTS command
+    brats_parser = subparsers.add_parser("prepare-brats", help="Convert BraTS GLI/PED segmentations into graph JSON")
+    brats_parser.add_argument("--dataset-dir", action="append", required=True,
+                              help="BraTS root directory. Repeat for GLI/PED datasets.")
+    brats_parser.add_argument("--output-dir", default="data/processed/brats_graphs")
+    brats_parser.add_argument("--max-cases", type=int, default=None,
+                              help="Optional cap for smoke tests.")
+
+    # prepare + train command
+    train_brats_parser = subparsers.add_parser("train-brats", help="Train AnatomicalGNN on real BraTS GLI/PED segmentations")
+    train_brats_parser.add_argument("--dataset-dir", action="append", required=True,
+                                    help="BraTS root directory. Repeat for GLI/PED datasets.")
+    train_brats_parser.add_argument("--output-dir", default="data/processed/brats_graphs")
+    train_brats_parser.add_argument("--max-cases", type=int, default=None,
+                                    help="Optional cap for smoke tests.")
+    train_brats_parser.add_argument("--epochs", type=int, default=30)
+    train_brats_parser.add_argument("--batch-size", type=int, default=8)
+    train_brats_parser.add_argument("--lr", type=float, default=1e-3)
+    train_brats_parser.add_argument("--hidden-channels", type=int, default=64)
+    train_brats_parser.add_argument("--num-layers", type=int, default=3)
+    train_brats_parser.add_argument("--output", default="models/gnn_brats_gli_ped.pt")
+    train_brats_parser.add_argument("--patience", type=int, default=10)
+
     args = parser.parse_args()
 
     if args.command == "train":
@@ -510,6 +580,10 @@ if __name__ == "__main__":
         benchmark(args.checkpoint, args.data_dir)
     elif args.command == "generate":
         generate_synthetic_data(args.output_dir, args.n_patients)
+    elif args.command == "prepare-brats":
+        prepare_brats(args)
+    elif args.command == "train-brats":
+        train_brats(args)
     else:
         # Default: generate then train on synthetic data
         console.print("[yellow]No command given — running quick demo: generate (50 patients) + train (30 epochs)[/yellow]")
