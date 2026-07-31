@@ -48,3 +48,13 @@ coverage.xml
 
 # Docker
 .docker/
+
+# Large datasets & clinical raw files
+BraTS-Dataset-PED/
+BraTS-GLI-TrainingData/
+BraTS-GLI-ValidationData/
+data/dicom/
+
+# Temp files
+scripts/*.txt
+

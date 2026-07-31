@@ -187,5 +187,49 @@ def test_get_patient():
     assert data["patient_id"] == "TEST002"
 
 
+def test_api_sensitivity():
+    """Test causal sensitivity endpoint."""
+    response = client.post(
+        "/causal/sensitivity",
+        json={
+            "actions": ["remove_tumor_full"],
+            "patient_params": {
+                "tumor_size": 0.4,
+                "patient_age": 0.5,
+                "baseline_gcs": 1.0,
+                "comorbidities": 0.0
+            }
+        }
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert "sensitivity_bounds" in data
+    assert len(data["sensitivity_bounds"]) > 0
+    assert "gamma" in data["sensitivity_bounds"][0]
+
+
+def test_api_vital_monitor():
+    """Test clinical vital monitor endpoint."""
+    response = client.post(
+        "/clinical/vital-monitor",
+        json={
+            "surgical_event": {"tumor_size": 0.1},
+            "time_points": [0.0, 1.0, 2.0],
+            "actual_icp": [12.0, 12.5, 32.0], # high spike at t=2
+            "actual_cbf": [50.0, 48.0, 47.0],
+            "patient_params": {
+                "tumor_size": 0.4,
+                "patient_age": 0.5
+            }
+        }
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert "predicted_icp_mean" in data
+    assert "alerts" in data
+    assert len(data["alerts"]) > 0
+
+
 if __name__ == "__main__":
+    import pytest
     pytest.main([__file__, "-v"])

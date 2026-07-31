@@ -234,22 +234,29 @@ class AnatomicalGNNInference:
             return self._mock_predict(node_names)
 
         import torch
+        from torch.cuda.amp import autocast
 
         x = torch.tensor(feature_matrix, dtype=torch.float32).to(self.device)
         ei = torch.tensor(edge_index, dtype=torch.long).to(self.device)
 
-        with torch.no_grad():
-            out = self.model(x, ei)
+        use_autocast = (self.device.type == "cuda")
 
-        node_risks = torch.sigmoid(out["node_risks"]).squeeze(-1).cpu().numpy()
+        with torch.no_grad():
+            if use_autocast:
+                with autocast():
+                    out = self.model(x, ei)
+            else:
+                out = self.model(x, ei)
+
+        node_risks = torch.sigmoid(out["node_risks"]).squeeze(-1).float().cpu().numpy()
         node_risk_dict = {name: float(risk) for name, risk in zip(node_names, node_risks)}
 
         return SurgicalRiskPrediction(
-            blood_loss_ml=float(out["blood_loss"].item()) * 500,   # scale to mL
-            nerve_damage_prob=float(out["nerve_damage_prob"].item()),
-            recovery_score=float(out["recovery_score"].item()),
-            mortality_risk=float(out["mortality_risk"].item()),
-            icu_days_estimate=float(out["icu_days"].item()) * 7,  # scale to days
+            blood_loss_ml=float(out["blood_loss"].float().item()) * 500,   # scale to mL
+            nerve_damage_prob=float(out["nerve_damage_prob"].float().item()),
+            recovery_score=float(out["recovery_score"].float().item()),
+            mortality_risk=float(out["mortality_risk"].float().item()),
+            icu_days_estimate=float(out["icu_days"].float().item()) * 7,  # scale to days
             node_risks=node_risk_dict,
             confidence=0.72,   # placeholder until calibration
         )

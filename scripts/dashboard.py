@@ -70,7 +70,14 @@ html, body, [class*="css"]  { font-family: 'Inter', sans-serif; }
 # ─── Page Navigation ──────────────────────────────────────────────────────────
 page = st.sidebar.radio(
     "Navigation",
-    ["🏠 Surgical Planner", "👥 Patient Management", "📊 Simulation Monitor", "📈 Comparative Analysis", "📤 Export & Reports"],
+    [
+        "🏠 Surgical Planner",
+        "👥 Patient Management",
+        "📊 Simulation Monitor",
+        "🏥 Clinical Deployment",
+        "📈 Comparative Analysis",
+        "📤 Export & Reports",
+    ],
     index=0,
 )
 
@@ -84,6 +91,14 @@ edema      = st.sidebar.slider("Edema Volume", 0.0, 1.0, 0.20, 0.01)
 icp        = st.sidebar.slider("Intracranial Pressure", 0.0, 1.0, 0.20, 0.01)
 blood_flow = st.sidebar.slider("Blood Flow", 0.0, 1.0, 0.70, 0.01)
 inflammation = st.sidebar.slider("Inflammatory Response", 0.0, 1.0, 0.30, 0.01)
+age_years = st.sidebar.slider("Patient Age (Years)", 1, 100, 45, 1)
+gcs_score = st.sidebar.slider("Baseline GCS (3-15)", 3, 15, 15, 1)
+comorbidities_val = st.sidebar.selectbox(
+    "Comorbidities Index",
+    [0.0, 0.2, 0.5, 0.8],
+    index=0,
+    format_func=lambda x: {0.0: "None (0.0)", 0.2: "Mild (0.2)", 0.5: "Moderate (0.5)", 0.8: "Severe (0.8)"}[x]
+)
 
 st.sidebar.divider()
 n_sims = st.sidebar.slider("Monte-Carlo Simulations", 50, 500, 100, 50)
@@ -95,6 +110,9 @@ patient_params = {
     "intracranial_pressure": icp,
     "blood_flow":            blood_flow,
     "inflammatory_response": inflammation,
+    "patient_age":           float(age_years) / 100.0,
+    "baseline_gcs":          (float(gcs_score) - 3.0) / 12.0,
+    "comorbidities":         float(comorbidities_val),
 }
 
 
@@ -711,6 +729,61 @@ if page == "🏠 Surgical Planner":
                 margin=dict(l=20, r=20, t=20, b=20),
             )
             st.plotly_chart(fig_radar, use_container_width=True)
+
+            # Rosenbaum Bounds Causal Sensitivity Analysis
+            st.markdown("<hr style='border-top:1px solid #1e293b;margin:0.8rem 0;'>", unsafe_allow_html=True)
+            st.markdown("<div style='font-size:0.75rem;font-weight:700;color:#64748b;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.4rem;'>🛡️ Causal Sensitivity Analysis</div>", unsafe_allow_html=True)
+            
+            from src.causal.sensitivity import CausalSensitivityAnalysis
+            analysis = CausalSensitivityAnalysis(scm)
+            bounds = analysis.compute_bounds(sel_plan.actions)
+            
+            gammas = [b["gamma"] for b in bounds]
+            lowers = [b["lower_bound"] for b in bounds]
+            uppers = [b["upper_bound"] for b in bounds]
+            expected = [b["expected_recovery"] for b in bounds]
+            
+            fig_sens = go.Figure()
+            # Shaded region
+            fig_sens.add_trace(go.Scatter(
+                x=gammas + gammas[::-1],
+                y=uppers + lowers[::-1],
+                fill='toself',
+                fillcolor='rgba(124, 58, 237, 0.1)',
+                line=dict(color='rgba(255,255,255,0)'),
+                hoverinfo="skip",
+                showlegend=False,
+                name="Bounds Interval"
+            ))
+            # Upper bound line
+            fig_sens.add_trace(go.Scatter(
+                x=gammas, y=uppers,
+                line=dict(color="#10b981", width=1.5, dash='dash'),
+                name="Upper Bound"
+            ))
+            # Expected recovery line
+            fig_sens.add_trace(go.Scatter(
+                x=gammas, y=expected,
+                line=dict(color="#3b82f6", width=2),
+                name="Expected"
+            ))
+            # Lower bound line
+            fig_sens.add_trace(go.Scatter(
+                x=gammas, y=lowers,
+                line=dict(color="#ef4444", width=1.5, dash='dash'),
+                name="Lower Bound"
+            ))
+            
+            fig_sens.update_layout(
+                paper_bgcolor="#0f172a",
+                plot_bgcolor="#0d1117",
+                xaxis=dict(title="Gamma (Confounding Strength)", gridcolor="#1e293b", tickfont=dict(size=8, color="#94a3b8")),
+                yaxis=dict(title="Recovery Score", gridcolor="#1e293b", range=[0.0, 1.0], tickfont=dict(size=8, color="#94a3b8")),
+                height=220,
+                margin=dict(l=10, r=10, t=10, b=10),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(size=8, color="white")),
+            )
+            st.plotly_chart(fig_sens, use_container_width=True)
 
     else:
         st.markdown("""<div style="background:#0f1729;border:1px dashed #334155;border-radius:10px;
@@ -1373,59 +1446,316 @@ elif page == "👥 Patient Management":
 # ─── Simulation Monitor Page ──────────────────────────────────────────────────
 elif page == "📊 Simulation Monitor":
     st.title("📊 Simulation Monitor")
-    st.caption("Run and monitor surgery simulations in real-time")
+    st.caption("Monitor patient vitals and run clinical simulations")
 
-    # Simulation Parameters
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        sim_duration = st.number_input("Duration (ms)", value=10000, min_value=1000, max_value=60000, step=1000)
-    with col2:
-        sim_dt = st.number_input("Time Step (ms)", value=500, min_value=100, max_value=5000, step=100)
-    with col3:
-        tumor_removal_ms = st.number_input("Tumor Removal (ms)", value=5000, min_value=0, max_value=30000, step=500)
+    tab1, tab2 = st.tabs(["⚡ OR Vitals Simulator (SNN)", "🧠 Causal Telemetry Monitor (SCM)"])
 
-    if st.button("▶  Run Simulation", type="primary"):
-        with st.spinner("Running simulation..."):
-            try:
-                response = requests.post(
-                    f"{API_BASE}/simulation/simulate",
-                    params={"duration_ms": sim_duration, "dt_ms": sim_dt, "tumor_removal_at_ms": tumor_removal_ms}
-                )
-                if response.status_code == 200:
-                    data = response.json()
-                    states = data.get("states", [])
+    with tab1:
+        # Simulation Parameters
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            sim_duration = st.number_input("Duration (ms)", value=10000, min_value=1000, max_value=60000, step=1000)
+        with col2:
+            sim_dt = st.number_input("Time Step (ms)", value=500, min_value=100, max_value=5000, step=100)
+        with col3:
+            tumor_removal_ms = st.number_input("Tumor Removal (ms)", value=5000, min_value=0, max_value=30000, step=500)
 
-                    if states:
-                        timestamps = [s["timestamp_ms"] for s in states]
-                        vitals = {ch: [s["vitals"].get(ch, 0) for s in states] for ch in ["blood_pressure_systolic", "blood_pressure_diastolic", "heart_rate", "spo2", "intracranial_pressure", "cerebral_blood_flow"]}
+        if st.button("▶  Run Simulation", type="primary"):
+            with st.spinner("Running simulation..."):
+                try:
+                    response = requests.post(
+                        f"{API_BASE}/simulation/simulate",
+                        params={"duration_ms": sim_duration, "dt_ms": sim_dt, "tumor_removal_at_ms": tumor_removal_ms}
+                    )
+                    if response.status_code == 200:
+                        data = response.json()
+                        states = data.get("states", [])
 
-                        fig = make_subplots(rows=2, cols=2, subplot_titles=("Blood Pressure", "Heart Rate & SpO2", "ICP", "CBF"))
+                        if states:
+                            timestamps = [s["timestamp_ms"] for s in states]
+                            vitals = {ch: [s["vitals"].get(ch, 0) for s in states] for ch in ["blood_pressure_systolic", "blood_pressure_diastolic", "heart_rate", "spo2", "intracranial_pressure", "cerebral_blood_flow"]}
 
-                        fig.add_trace(go.Scatter(x=timestamps, y=vitals["blood_pressure_systolic"], name="Systolic", line=dict(color="#ef4444")), row=1, col=1)
-                        fig.add_trace(go.Scatter(x=timestamps, y=vitals["blood_pressure_diastolic"], name="Diastolic", line=dict(color="#f97316")), row=1, col=1)
-                        fig.add_trace(go.Scatter(x=timestamps, y=vitals["heart_rate"], name="HR", line=dict(color="#3b82f6")), row=1, col=2)
-                        fig.add_trace(go.Scatter(x=timestamps, y=vitals["spo2"], name="SpO2", line=dict(color="#10b981")), row=1, col=2)
-                        fig.add_trace(go.Scatter(x=timestamps, y=vitals["intracranial_pressure"], name="ICP", line=dict(color="#f59e0b")), row=2, col=1)
-                        fig.add_trace(go.Scatter(x=timestamps, y=vitals["cerebral_blood_flow"], name="CBF", line=dict(color="#8b5cf6")), row=2, col=2)
+                            fig = make_subplots(rows=2, cols=2, subplot_titles=("Blood Pressure", "Heart Rate & SpO2", "ICP", "CBF"))
 
-                        if tumor_removal_ms:
-                            fig.add_vline(x=tumor_removal_ms, line_dash="dash", line_color="yellow", annotation_text="Tumor Removed")
+                            fig.add_trace(go.Scatter(x=timestamps, y=vitals["blood_pressure_systolic"], name="Systolic", line=dict(color="#ef4444")), row=1, col=1)
+                            fig.add_trace(go.Scatter(x=timestamps, y=vitals["blood_pressure_diastolic"], name="Diastolic", line=dict(color="#f97316")), row=1, col=1)
+                            fig.add_trace(go.Scatter(x=timestamps, y=vitals["heart_rate"], name="HR", line=dict(color="#3b82f6")), row=1, col=2)
+                            fig.add_trace(go.Scatter(x=timestamps, y=vitals["spo2"], name="SpO2", line=dict(color="#10b981")), row=1, col=2)
+                            fig.add_trace(go.Scatter(x=timestamps, y=vitals["intracranial_pressure"], name="ICP", line=dict(color="#f59e0b")), row=2, col=1)
+                            fig.add_trace(go.Scatter(x=timestamps, y=vitals["cerebral_blood_flow"], name="CBF", line=dict(color="#8b5cf6")), row=2, col=2)
 
-                        fig.update_layout(height=600, plot_bgcolor="#0f172a", paper_bgcolor="#0f172a", font=dict(color="white"))
-                        st.plotly_chart(fig, use_container_width=True)
+                            if tumor_removal_ms:
+                                fig.add_vline(x=tumor_removal_ms, line_dash="dash", line_color="yellow", annotation_text="Tumor Removed")
 
-                        # Summary Metrics
-                        m1, m2, m3, m4 = st.columns(4)
-                        m1.metric("Final Outcome", f"{data.get('final_outcome', 0):.2%}")
-                        m2.metric("Total Alerts", data.get("alerts_summary", {}).get("total", 0))
-                        m3.metric("Critical", data.get("alerts_summary", {}).get("critical", 0))
-                        m4.metric("Warnings", data.get("alerts_summary", {}).get("warning", 0))
+                            fig.update_layout(height=600, plot_bgcolor="#0f172a", paper_bgcolor="#0f172a", font=dict(color="white"))
+                            st.plotly_chart(fig, use_container_width=True)
+
+                            # Summary Metrics
+                            m1, m2, m3, m4 = st.columns(4)
+                            m1.metric("Final Outcome", f"{data.get('final_outcome', 0):.2%}")
+                            m2.metric("Total Alerts", data.get("alerts_summary", {}).get("total", 0))
+                            m3.metric("Critical", data.get("alerts_summary", {}).get("critical", 0))
+                            m4.metric("Warnings", data.get("alerts_summary", {}).get("warning", 0))
+                        else:
+                            st.warning("No simulation data returned")
                     else:
-                        st.warning("No simulation data returned")
+                        st.error(f"Simulation failed: {response.text}")
+                except Exception as e:
+                    st.error(f"Error: {e}")
+
+    with tab2:
+        st.subheader("🧠 Causal Telemetry Monitor & Complication Alerts")
+        st.caption("Compares observed clinical vitals against SCM-predicted trajectories and corridors.")
+
+        comp_type = st.selectbox(
+            "Select Scenario to Simulate",
+            ["Normal Recovery", "Acute Edematous Herniation (High ICP)", "Microvascular Occlusion (Ischemia)"],
+            key="comp_scenario_selectbox"
+        )
+
+        col_opts1, col_opts2 = st.columns(2)
+        with col_opts1:
+            inject_mannitol = st.checkbox("Administer Mannitol (Causal Intervention)", key="opt_mannitol")
+        with col_opts2:
+            hyperventilate = st.checkbox("Apply Hyperventilation (Causal Intervention)", key="opt_hypervent")
+
+        if st.button("▶  Start Telemetry Monitor", key="start_telemetry", type="primary"):
+            from src.causal.scm import BrainTumorSCM
+            from src.causal.vital_monitor import IntraoperativeVitalMonitor
+            from src.causal.clinical_validator import Units
+
+            scm_mon = BrainTumorSCM(patient_params=patient_params)
+            surgical_event = {"tumor_size": patient_params["tumor_size"] * 0.3}
+            time_points = [float(x) for x in range(0, 25)]
+
+            # Generate baseline trajectories to build mock actual streams
+            base_traj = scm_mon.simulate_trajectory(surgical_event, time_points=time_points, noise=False)
+            actual_icps = []
+            actual_cbfs = []
+
+            for t_idx, t in enumerate(time_points):
+                exp_icp_scm = base_traj[t_idx]["intracranial_pressure"]
+                exp_cbf_scm = base_traj[t_idx]["blood_flow"]
+
+                exp_icp_clin = Units.to_clinical("intracranial_pressure", exp_icp_scm)
+                exp_cbf_clin = Units.to_clinical("blood_flow", exp_cbf_scm)
+
+                np.random.seed(t_idx)
+                icp_noise = np.random.normal(0, 0.4)
+                cbf_noise = np.random.normal(0, 0.6)
+
+                act_icp = exp_icp_clin + icp_noise
+                act_cbf = exp_cbf_clin + cbf_noise
+
+                if comp_type == "Acute Edematous Herniation (High ICP)" and t >= 8:
+                    act_icp += (t - 8) * 1.4
+                elif comp_type == "Microvascular Occlusion (Ischemia)" and t >= 10:
+                    act_cbf -= (t - 10) * 2.0
+
+                if inject_mannitol and t >= 12:
+                    act_icp -= min(8.0, (t - 12) * 1.5)
+                if hyperventilate and t >= 12:
+                    act_icp -= min(4.0, (t - 12) * 0.8)
+                    act_cbf -= min(3.0, (t - 12) * 0.5)
+
+                actual_icps.append(float(np.clip(act_icp, 0.0, 45.0)))
+                actual_cbfs.append(float(np.clip(act_cbf, 0.0, 60.0)))
+
+            monitor = IntraoperativeVitalMonitor(tolerance_sd=2.0)
+            report = monitor.evaluate_vital_stream(
+                scm=scm_mon,
+                surgical_event=surgical_event,
+                time_points=time_points,
+                actual_icp=actual_icps,
+                actual_cbf=actual_cbfs
+            )
+
+            # Ploting corridors
+            fig_mon = make_subplots(rows=1, cols=2, subplot_titles=("Intracranial Pressure (ICP) Corridor", "Cerebral Blood Flow (CBF) Corridor"))
+
+            icp_means = report["predicted_icp_mean"]
+            icp_sds = report["predicted_icp_sd"]
+            icp_upper = [m + 2.0 * s for m, s in zip(icp_means, icp_sds)]
+            icp_lower = [max(0.0, m - 2.0 * s) for m, s in zip(icp_means, icp_sds)]
+
+            cbf_means = report["predicted_cbf_mean"]
+            cbf_sds = report["predicted_cbf_sd"]
+            cbf_upper = [m + 2.0 * s for m, s in zip(cbf_means, cbf_sds)]
+            cbf_lower = [max(0.0, m - 2.0 * s) for m, s in zip(cbf_means, cbf_sds)]
+
+            fig_mon.add_trace(go.Scatter(
+                x=time_points + time_points[::-1],
+                y=icp_upper + icp_lower[::-1],
+                fill='toself',
+                fillcolor='rgba(245, 158, 11, 0.1)',
+                line=dict(color='rgba(255,255,255,0)'),
+                hoverinfo="skip", showlegend=False
+            ), row=1, col=1)
+            fig_mon.add_trace(go.Scatter(x=time_points, y=icp_means, name="Predicted ICP Mean", line=dict(color="#f59e0b", width=1.5, dash='dash')), row=1, col=1)
+            fig_mon.add_trace(go.Scatter(x=time_points, y=actual_icps, name="Actual ICP", line=dict(color="#ef4444", width=2.5)), row=1, col=1)
+
+            fig_mon.add_trace(go.Scatter(
+                x=time_points + time_points[::-1],
+                y=cbf_upper + cbf_lower[::-1],
+                fill='toself',
+                fillcolor='rgba(139, 92, 246, 0.1)',
+                line=dict(color='rgba(255,255,255,0)'),
+                hoverinfo="skip", showlegend=False
+            ), row=1, col=2)
+            fig_mon.add_trace(go.Scatter(x=time_points, y=cbf_means, name="Predicted CBF Mean", line=dict(color="#8b5cf6", width=1.5, dash='dash')), row=1, col=2)
+            fig_mon.add_trace(go.Scatter(x=time_points, y=actual_cbfs, name="Actual CBF", line=dict(color="#3b82f6", width=2.5)), row=1, col=2)
+
+            fig_mon.update_layout(height=400, plot_bgcolor="#0f172a", paper_bgcolor="#0f172a", font=dict(color="white"))
+            fig_mon.update_xaxes(title_text="Hours Post-Op", gridcolor="#1e293b")
+            fig_mon.update_yaxes(title_text="mmHg", row=1, col=1, gridcolor="#1e293b")
+            fig_mon.update_yaxes(title_text="mL/100g/min", row=1, col=2, gridcolor="#1e293b")
+
+            st.plotly_chart(fig_mon, use_container_width=True)
+
+            st.subheader("⚠️ Active Hazard Alerts")
+            if report["alerts"]:
+                for alert in report["alerts"]:
+                    icon = "🚨" if alert["severity"] == "CRITICAL" else "⚠️"
+                    color = "#ef4444" if alert["severity"] == "CRITICAL" else "#f59e0b"
+                    st.markdown(f"""
+                    <div style="background:#0f1729; border-left: 4px solid {color}; padding: 0.8rem; border-radius: 6px; margin: 0.4rem 0;">
+                        <b>{icon} {alert['code']} (t = {alert['time_hour']:.0f}h)</b><br/>
+                        <span style="font-size:0.85rem;color:#94a3b8;">{alert['message']}</span>
+                    </div>
+                    """, unsafe_allow_html=True)
+            else:
+                st.success("Telemetry within normal physiological limits. No anomalies detected.")
+
+
+# ─── Clinical Deployment Page ─────────────────────────────────────────────────
+elif page == "🏥 Clinical Deployment":
+    st.title("🏥 Clinical Deployment")
+    st.caption("FDA readiness, retrospective validation, mock PACS, and IONM device simulation")
+
+    st.info(f"API: `{API_BASE}`")
+
+    col_a, col_b = st.columns(2)
+    with col_a:
+        if st.button("🚀 Bootstrap deployment artifacts", type="primary"):
+            with st.spinner("Generating retrospective CSV, mock PACS, FDA docs..."):
+                try:
+                    resp = requests.post(f"{API_BASE}/deployment/bootstrap", params={"n_cases": 120, "mock_pacs_patients": 12}, timeout=300)
+                    if resp.status_code == 200:
+                        st.success("Bootstrap complete")
+                        st.json(resp.json())
+                    else:
+                        st.error(resp.text)
+                except Exception as e:
+                    st.error(str(e))
+
+    with col_b:
+        if st.button("📋 Refresh FDA readiness"):
+            try:
+                resp = requests.get(f"{API_BASE}/deployment/fda-510k/readiness", timeout=30)
+                if resp.status_code == 200:
+                    fda = resp.json()
+                    st.metric("FDA artifacts", f"{fda['complete_required']}/{fda['total_required']}")
+                    st.metric("Status", fda["status"])
+                    st.caption(f"Clearance granted: {fda['clearance_granted']}")
                 else:
-                    st.error(f"Simulation failed: {response.text}")
+                    st.error(resp.text)
             except Exception as e:
-                st.error(f"Error: {e}")
+                st.error(str(e))
+
+    st.subheader("Retrospective validation")
+    if st.button("Generate & validate 120-case outcomes CSV"):
+        with st.spinner("Running retrospective validation..."):
+            try:
+                resp = requests.post(
+                    f"{API_BASE}/deployment/retrospective-validation/generate",
+                    json={
+                        "output_csv": "data/clinical/retrospective_outcomes.csv",
+                        "graph_data_dir": "data/processed/brats_gli_ped_graphs",
+                        "model_checkpoint": "models/gnn_brats_gli_ped.pt",
+                        "n_cases": 120,
+                    },
+                    timeout=300,
+                )
+                if resp.status_code == 200:
+                    val = resp.json().get("validation", {})
+                    st.success(f"{val.get('n_cases', 0)} cases — ready: {val.get('ready_for_clinical_claims')}")
+                    st.json(val.get("metrics", {}))
+                else:
+                    st.error(resp.text)
+            except Exception as e:
+                st.error(str(e))
+
+    st.subheader("Mock hospital PACS")
+    p_col1, p_col2 = st.columns(2)
+    with p_col1:
+        if st.button("Generate mock PACS studies"):
+            try:
+                resp = requests.post(f"{API_BASE}/deployment/pacs/mock/generate", json={"n_patients": 12}, timeout=60)
+                st.json(resp.json()) if resp.status_code == 200 else st.error(resp.text)
+            except Exception as e:
+                st.error(str(e))
+    with p_col2:
+        if st.button("Query PACS (DIMSE mock)"):
+            try:
+                resp = requests.post(
+                    f"{API_BASE}/deployment/pacs/query",
+                    json={"mode": "dimse", "modality": "MR", "limit": 5},
+                    timeout=30,
+                )
+                if resp.status_code == 200:
+                    st.write(f"Found {resp.json().get('count', 0)} studies")
+                    st.json(resp.json().get("results", [])[:3])
+                else:
+                    st.error(resp.text)
+            except Exception as e:
+                st.error(str(e))
+
+    st.subheader("IONM device simulator (MEP / SEP / EEG)")
+    n_col1, n_col2 = st.columns(2)
+    with n_col1:
+        ionm_duration = st.number_input("Stream duration (ms)", value=30000, min_value=5000, max_value=120000, step=5000)
+    with n_col2:
+        ionm_dt = st.number_input("Frame interval (ms)", value=500, min_value=100, max_value=2000, step=100)
+
+    if st.button("▶ Stream simulated IONM device"):
+        with st.spinner("Streaming neurophysiology device frames..."):
+            try:
+                resp = requests.post(
+                    f"{API_BASE}/simulation/neurophysiology/device/stream",
+                    json={
+                        "duration_ms": int(ionm_duration),
+                        "dt_ms": int(ionm_dt),
+                        "tumor_resection_start_ms": 10000,
+                        "vascular_event_ms": 20000,
+                        "ingest_to_monitor": True,
+                    },
+                    timeout=120,
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    frames = data.get("frames", [])
+                    if frames:
+                        ts = [f["timestamp_ms"] for f in frames]
+                        mep = [f["channels"]["mep_left_tibialis"]["amplitude_uv"] for f in frames]
+                        sep = [f["channels"]["sep_median_left"]["amplitude_uv"] for f in frames]
+                        bis = [f["eeg_bis"] for f in frames]
+
+                        fig_ionm = make_subplots(rows=1, cols=3, subplot_titles=("MEP (µV)", "SEP (µV)", "EEG BIS"))
+                        fig_ionm.add_trace(go.Scatter(x=ts, y=mep, name="MEP", line=dict(color="#22c55e")), row=1, col=1)
+                        fig_ionm.add_trace(go.Scatter(x=ts, y=sep, name="SEP", line=dict(color="#3b82f6")), row=1, col=2)
+                        fig_ionm.add_trace(go.Scatter(x=ts, y=bis, name="BIS", line=dict(color="#a855f7")), row=1, col=3)
+                        fig_ionm.update_layout(height=350, plot_bgcolor="#0f172a", paper_bgcolor="#0f172a", font=dict(color="white"))
+                        st.plotly_chart(fig_ionm, use_container_width=True)
+
+                    alerts = data.get("alerts_summary", {})
+                    m1, m2, m3 = st.columns(3)
+                    m1.metric("Frames", data.get("n_frames", 0))
+                    m2.metric("Alerts", alerts.get("total", 0))
+                    m3.metric("Critical frames", alerts.get("critical_frames", 0))
+                else:
+                    st.error(resp.text)
+            except Exception as e:
+                st.error(str(e))
 
 
 # ─── Comparative Analysis Page ─────────────────────────────────────────────────

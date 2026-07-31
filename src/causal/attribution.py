@@ -59,13 +59,16 @@ CLINICAL_LABELS = {
     "inflammatory_response": "Inflammatory Response",
     "recovery_score":        "Recovery Score",
     "surgical_risk":         "Surgical Risk",
+    "patient_age":           "Patient Age",
+    "baseline_gcs":          "Baseline GCS",
+    "comorbidities":         "Comorbidities",
 }
 
 # Variables where LOWER is better
 LOWER_IS_BETTER = {
     "tumor_size", "intracranial_pressure", "edema_volume",
     "vascular_compression", "mass_effect", "inflammatory_response",
-    "surgical_risk",
+    "surgical_risk", "comorbidities",
 }
 
 

@@ -152,6 +152,84 @@ class BrainTumorSegmenter:
             state = state["state_dict"]
         self.model.load_state_dict(state, strict=False)
 
+    def _validate_mri_inputs(self, mri_paths: Dict[str, str]) -> None:
+        """
+        Validate MRI input files for presence, correct format (.nii/.nii.gz),
+        corruption, and dimensions.
+        """
+        # Skip validation if we are in mock mode
+        is_mock = False
+        if not mri_paths:
+            is_mock = True
+        elif "image" in mri_paths and mri_paths["image"] == "mock":
+            is_mock = True
+        elif all(v == "mock" for v in mri_paths.values()):
+            is_mock = True
+
+        if is_mock:
+            return
+
+        expected_modalities = ["t1", "t1ce", "t2", "flair"]
+        paths_to_check = []
+        if "image" in mri_paths:
+            paths_to_check.append(("image", mri_paths["image"]))
+        else:
+            for mod in expected_modalities:
+                p = mri_paths.get(mod)
+                if p:
+                    paths_to_check.append((mod, p))
+                else:
+                    raise FileNotFoundError(f"Missing required MRI modality path: {mod}")
+
+        loaded_shapes = {}
+        for mod, path_str in paths_to_check:
+            if path_str == "mock" or not path_str:
+                continue
+
+            path = Path(path_str)
+            # 1. Existence check
+            if not path.exists():
+                raise FileNotFoundError(f"MRI file for modality '{mod}' does not exist at: {path}")
+
+            # 2. Extension check
+            if not (path_str.endswith(".nii") or path_str.endswith(".nii.gz")):
+                raise ValueError(f"Invalid file format for modality '{mod}': {path_str}. Only .nii or .nii.gz are supported.")
+
+            # 3. File corruption check & shape extraction
+            try:
+                import nibabel as nib
+                img = nib.load(str(path))
+                shape = img.shape
+                # Try accessing header to ensure it's not corrupted
+                _ = img.header
+            except Exception as e:
+                # If nibabel fails, try SimpleITK
+                if SITK_AVAILABLE:
+                    try:
+                        img = sitk.ReadImage(str(path))
+                        shape = img.GetSize()
+                    except Exception as sitk_e:
+                        raise ValueError(f"Corrupted or invalid NIfTI file for modality '{mod}' at {path_str}. Error: {e} | {sitk_e}")
+                else:
+                    raise ValueError(f"Corrupted or invalid NIfTI file for modality '{mod}' at {path_str}. Error: {e}")
+
+            # 4. Dimension validation (must be 3D or 4D with 1 channel)
+            if len(shape) < 3:
+                raise ValueError(f"Input tensor has incorrect dimensions. MRI volume for '{mod}' must be at least 3D, got shape {shape}")
+
+            loaded_shapes[mod] = shape
+
+        # Check shape consistency across modalities
+        if len(loaded_shapes) > 1:
+            shapes = list(loaded_shapes.values())
+            first_shape = shapes[0][:3]  # Compare spatial dims
+            for mod, sh in loaded_shapes.items():
+                if sh[:3] != first_shape:
+                    raise ValueError(
+                        f"Inconsistent MRI dimensions between modalities: "
+                        f"T1 is {first_shape}, but '{mod}' is {sh[:3]}"
+                    )
+
     def segment(
         self,
         mri_paths: Dict[str, str],
@@ -175,6 +253,9 @@ class BrainTumorSegmenter:
                 "meta":   image metadata
             }
         """
+        # Validate inputs first
+        self._validate_mri_inputs(mri_paths)
+
         # Check if files exist, fallback to mock if they don't
         files_exist = True
         if "image" in mri_paths:
@@ -194,16 +275,29 @@ class BrainTumorSegmenter:
         image_tensor, meta = self._load_multimodal(mri_paths)
         image_tensor = image_tensor.to(self.device)
 
-        with torch.no_grad():
-            logits = sliding_window_inference(
-                inputs=image_tensor,
-                roi_size=roi_size,
-                sw_batch_size=1,
-                predictor=self.model,
-                overlap=overlap,
-            )
+        use_autocast = (self.device.type == "cuda")
+        from torch.cuda.amp import autocast
 
-        probs = torch.softmax(logits, dim=1).squeeze(0).cpu().numpy()
+        with torch.no_grad():
+            if use_autocast:
+                with autocast():
+                    logits = sliding_window_inference(
+                        inputs=image_tensor,
+                        roi_size=roi_size,
+                        sw_batch_size=1,
+                        predictor=self.model,
+                        overlap=overlap,
+                    )
+            else:
+                logits = sliding_window_inference(
+                    inputs=image_tensor,
+                    roi_size=roi_size,
+                    sw_batch_size=1,
+                    predictor=self.model,
+                    overlap=overlap,
+                )
+
+        probs = torch.softmax(logits.float(), dim=1).squeeze(0).cpu().numpy()
         mask = np.argmax(probs, axis=0).astype(np.uint8)
 
         # Populate label 4 (white_matter) using the skull-stripped brain tissue region.

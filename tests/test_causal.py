@@ -310,3 +310,98 @@ class TestIntegration:
         assert state["surgical_report"] != ""
         assert len(state["top_plans"]) > 0
         assert state["error"] is None
+
+    def test_demographic_propagation(self):
+        """Verify that age, GCS, and comorbidities propagate through SCM equations."""
+        # Baseline normal GCS, young, no comorbidities
+        scm_healthy = BrainTumorSCM(
+            patient_metadata={"age": 25, "pre_op_gcs": 15, "karnofsky_score": 100}
+        )
+        # Low GCS, elderly, high comorbidities
+        scm_severe = BrainTumorSCM(
+            patient_metadata={"age": 80, "pre_op_gcs": 8, "karnofsky_score": 40}
+        )
+
+        h_state = scm_healthy.evaluate(noise=False)
+        s_state = scm_severe.evaluate(noise=False)
+
+        assert s_state["surgical_risk"] > h_state["surgical_risk"], "Older/comorbid patient should have higher risk"
+        assert s_state["neural_function"] < h_state["neural_function"], "Lower GCS patient should have lower neural function"
+        assert s_state["recovery_score"] < h_state["recovery_score"], "Older/comorbid/lower GCS patient should have lower recovery"
+
+    def test_exact_counterfactual_rung3(self):
+        """Verify exact Pearl's Rung 3 counterfactual abduction-prediction identity."""
+        scm = BrainTumorSCM(patient_params={"tumor_size": 0.5})
+        factual = scm.evaluate(noise=True) # sample some noisy world
+
+        cf_engine = CounterfactualEngine(scm, n_simulations=10)
+        query = CounterfactualQuery(
+            factual_action=None,
+            counterfactual_action=SurgicalAction.BIOPSY_ONLY, # some action
+            observed_outcome=factual
+        )
+        
+        # Identity test: if counterfactual action is a null action (do nothing),
+        # predicting with abducted noise must exactly reconstruct the factual state.
+        noise = cf_engine._abduct_noise(factual)
+        scm_pred = deepcopy(scm)
+        predicted = cf_engine._predict_with_noise(scm_pred, noise)
+        
+        for k in factual:
+            if not k.startswith("_") and k in predicted:
+                assert abs(predicted[k] - factual[k]) < 1e-5, f"Identity failed for {k}: pred {predicted[k]} vs fact {factual[k]}"
+
+    def test_sensitivity_analysis(self):
+        """Verify Rosenbaum bounds properties."""
+        from src.causal.sensitivity import CausalSensitivityAnalysis
+        scm = BrainTumorSCM(patient_params={"tumor_size": 0.4})
+        analysis = CausalSensitivityAnalysis(scm)
+        
+        bounds = analysis.compute_bounds([SurgicalAction.REMOVE_TUMOR_FULL])
+        assert len(bounds) > 0
+        
+        for b in bounds:
+            assert "gamma" in b
+            assert "lower_bound" in b
+            assert "upper_bound" in b
+            assert b["lower_bound"] <= b["expected_recovery"] + 1e-5, "Lower bound must be <= expected"
+            assert b["upper_bound"] >= b["expected_recovery"] - 1e-5, "Upper bound must be >= expected"
+            if b["gamma"] == 1.0:
+                assert abs(b["lower_bound"] - b["expected_recovery"]) < 1e-5, "At Gamma=1.0, lower should equal expected"
+                assert abs(b["upper_bound"] - b["expected_recovery"]) < 1e-5, "At Gamma=1.0, upper should equal expected"
+
+    def test_vital_stream_monitor(self):
+        """Verify vital stream monitor correctly flags physiological complications."""
+        from src.causal.vital_monitor import IntraoperativeVitalMonitor
+        
+        scm = BrainTumorSCM(patient_params={"tumor_size": 0.4})
+        monitor = IntraoperativeVitalMonitor(tolerance_sd=2.0)
+        
+        # 5 hours of post-op telemetry
+        time_points = [0.0, 1.0, 2.0, 3.0, 4.0]
+        # Normal expected ICP is around 8-12 mmHg (SCM index 0.2-0.3)
+        actual_icp_normal = [10.0, 10.5, 11.0, 10.8, 11.2]
+        actual_cbf_normal = [52.0, 51.5, 53.0, 52.2, 51.8]
+        
+        # Run normal monitor
+        rep_normal = monitor.evaluate_vital_stream(
+            scm=scm,
+            surgical_event={"tumor_size": 0.1},
+            time_points=time_points,
+            actual_icp=actual_icp_normal,
+            actual_cbf=actual_cbf_normal
+        )
+        assert not rep_normal["has_anomaly"], "Normal telemetry should not trigger anomaly"
+        
+        # Run hypertensive monitor (critical high ICP starting at t=3h)
+        actual_icp_high = [10.0, 11.0, 12.0, 28.0, 35.0]
+        rep_high = monitor.evaluate_vital_stream(
+            scm=scm,
+            surgical_event={"tumor_size": 0.1},
+            time_points=time_points,
+            actual_icp=actual_icp_high,
+            actual_cbf=actual_cbf_normal
+        )
+        assert rep_high["has_anomaly"], "Hypertensive telemetry must trigger anomaly"
+        assert any(a["code"] in ["CRITICAL_HYPERTENSION_ALERT", "HIGH_ICP_WARNING"] for a in rep_high["alerts"]), \
+            "Must trigger ICP alerts"
