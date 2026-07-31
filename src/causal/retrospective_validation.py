@@ -83,7 +83,29 @@ class RetrospectiveValidator:
             if df[col].nunique() < 2:
                 warnings.append(f"{col} has only one class; AUC is not clinically informative.")
 
-        ready = len(df) >= self.MIN_CASES and not warnings
+        # ── Data source gate: only real IRB-approved outcomes can claim clinical readiness ──
+        irb_approved = False
+        if "data_source" in df.columns:
+            irb_approved = (df["data_source"] == "irb_approved").all()
+            if not irb_approved:
+                unique_sources = df["data_source"].unique().tolist()
+                warnings.append(
+                    f"Data source is not IRB-approved outcome data (found: {unique_sources}). "
+                    "ready_for_clinical_claims requires data_source='irb_approved' for all rows. "
+                    "Current data is simulation/weak-label derived and does not constitute "
+                    "validated retrospective surgical evidence."
+                )
+        else:
+            warnings.append(
+                "CSV missing 'data_source' column. "
+                "Cannot verify IRB approval status. Treating as non-clinical."
+            )
+
+        ready = (
+            len(df) >= self.MIN_CASES
+            and irb_approved
+            and not warnings
+        )
         return ValidationReport(n_cases=len(df), ready_for_clinical_claims=ready, metrics=metrics, warnings=warnings)
 
     def calibration_bins(self, csv_path: str, outcome: str = "mortality", n_bins: int = 10) -> Dict:

@@ -408,11 +408,18 @@ async def run_pipeline_upload(
             cfg = PipelineConfig(patient_id=patient_id, n_simulations=n_simulations)
             pipeline = BrainSurgicalPlannerPipeline(cfg)
             result = pipeline.run(paths)
-            _jobs[job_id].update({
-                "status": "done",
-                "top_plans": result.top_plans,
-                "report_preview": result.surgical_report[:500],
-            })
+            if result.errors:
+                _jobs[job_id].update({
+                    "status": "error",
+                    "error": "; ".join(result.errors),
+                    "errors": result.errors
+                })
+            else:
+                _jobs[job_id].update({
+                    "status": "done",
+                    "top_plans": result.top_plans,
+                    "report_preview": result.surgical_report[:500] if result.surgical_report else "",
+                })
         except Exception as e:
             _jobs[job_id].update({"status": "error", "error": str(e)})
 

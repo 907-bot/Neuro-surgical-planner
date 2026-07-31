@@ -105,7 +105,7 @@ streamlit run scripts/dashboard.py
 
 ## BraTS GLI + PED Training
 
-This repo can now convert real BraTS GLI/PED segmentation masks into AnatomicalGNN graph/label pairs. BraTS does not include surgical outcome labels, so this path uses segmentation-derived weak supervision until retrospective hospital outcomes are available.
+This repo converts real BraTS GLI/PED segmentation masks into AnatomicalGNN graph/label pairs. BraTS does not include surgical outcome labels, so this path uses **segmentation-derived weak supervision** — not real surgical outcomes — until retrospective hospital data is available.
 
 ```bash
 python scripts/train_gnn.py prepare-brats \
@@ -120,14 +120,16 @@ python scripts/train_gnn.py train \
   --output models/gnn_brats_gli_ped.pt
 ```
 
-Latest local run:
-- Converted: **1,350/1,350** segmented cases (**1,251 GLI**, **99 PED**)
+Latest local run on **BraTS 2024 GLI + PED** (segmentation-derived weak labels):
+- Converted: **1,350/1,350** segmented cases (1,251 GLI, 99 PED)
 - Checkpoint: `models/gnn_brats_gli_ped.pt`
 - Held-out validation cases: **202**
-- Recovery MAE: **0.0225**
-- Blood loss MAE: **40.6 mL**
-- Nerve damage AUC: **0.9078**
-- Mortality AUC: **not informative** on weak labels because the segmentation-derived mortality target lacks enough positive binary cases
+- Recovery MAE: **0.0225** (vs. 0.25 random baseline)
+- Blood loss MAE: **40.6 mL** (vs. 175 mL baseline)
+- Nerve damage AUC: **0.9078** (vs. 0.50 baseline)
+- Mortality AUC: **⚠️ N/A** — weak label mortality targets are near-zero for almost all BraTS cases (derived from tumor burden alone), producing a single-class distribution that makes AUC uninformative. This metric requires real IRB-approved outcome data.
+
+> **Supervision note**: All labels above are *segmentation-derived weak supervision* — computed from tumor burden, enhancement fraction, and spatial location proxies. They are **not** validated against real surgical outcomes.
 
 ## Docker
 
@@ -189,6 +191,28 @@ The deployment work is implemented as auditable software gates:
 
 ---
 
+## Calibration Status
+
+This is a **research prototype**. The key components have different levels of empirical validation:
+
+| Component | Current Status | Path to Clinical Readiness |
+|-----------|---------------|---------------------------|
+| GNN training | ✅ Trained on 1,350 BraTS cases (weak labels) | Retrain with IRB-approved surgical outcomes |
+| GNN mortality AUC | ⚠️ Uninformative — single-class weak labels | Real outcome data with ~15% event rate |
+| SCM structural equations | ⚠️ Prior-based (physiology literature) | Call `scm.fit_equations_to_outcomes(df)` with real outcomes |
+| Retrospective validation | ⚠️ Synthetic — simulated on top of weak labels | IRB-approved 100+ case outcome dataset |
+| FDA 510(k) readiness | 🔴 Not submitted | Full clinical evidence package required |
+
+To check SCM calibration status in code:
+```python
+from src.causal.scm import BrainTumorSCM
+scm = BrainTumorSCM()
+print(scm.calibration_status())  # shows "prior-based" for all equations
+print(repr(scm))                 # BrainTumorSCM(..., calibration='prior-based (NOT fitted to outcome data)')
+```
+
+---
+
 ---
 
 ## Status
@@ -196,7 +220,7 @@ The deployment work is implemented as auditable software gates:
 - [x] Project scaffold
 - [x] MRI segmentation pipeline
 - [x] Anatomical graph construction
-- [x] SCM causal model (Judea Pearl Do-Calculus)
+- [x] SCM causal model (Judea Pearl Do-Calculus) — prior-based equations
 - [x] Do-Calculus intervention engine
 - [x] Counterfactual simulator (Pearl 3-step algorithm)
 - [x] Monte-Carlo surgical path search
@@ -208,8 +232,8 @@ The deployment work is implemented as auditable software gates:
 - [x] PDF surgical report export (reportlab)
 - [x] SNN real-time intraoperative monitor
 - [x] Synthetic dataset generator (100-patient BraTS-Synthetic v1)
-- [x] GNN training on BraTS GLI + PED segmentations (weak labels)
-- [x] Retrospective validation software gate for 100+ outcomes
+- [x] GNN training pipeline on BraTS GLI + PED (1,350 cases, weak supervision)
+- [x] Retrospective validation software gate (correctly gates on IRB approval status)
 - [x] Retrospective outcomes CSV generator + calibration API
 - [x] MEP/SEP/EEG intraoperative monitoring adapter
 - [x] MEP/SEP/EEG device simulator (NIM-style frames when hardware unavailable)
@@ -217,6 +241,9 @@ The deployment work is implemented as auditable software gates:
 - [x] FDA regulatory document templates (`docs/regulatory/`)
 - [x] PACS/DICOM integration readiness and local indexer
 - [x] Mock hospital PACS with DIMSE C-FIND and DICOMweb query
+- [x] SCM calibration transparency (`calibration_status()`, `fit_equations_to_outcomes()`)
+- [ ] GNN mortality AUC informative — requires IRB-approved real outcome data
+- [ ] SCM equations empirically calibrated — requires `fit_equations_to_outcomes(real_df)`
 - [ ] Retrospective validation with real IRB-approved hospital outcomes
 - [ ] FDA 510(k) clearance
 - [ ] Live hospital PACS credentials and conformance testing

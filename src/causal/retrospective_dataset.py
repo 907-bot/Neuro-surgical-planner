@@ -71,16 +71,27 @@ def generate_retrospective_outcomes_csv(
         rows.append(
             {
                 "patient_id": patient_id,
+                # Observed (simulated with hospital noise on top of weak labels)
                 "blood_loss_ml": observed["blood_loss_ml"],
                 "nerve_damage": observed["nerve_damage"],
                 "recovery_score": observed["recovery_score"],
                 "mortality": observed["mortality"],
                 "icu_days": observed["icu_days"],
+                # GNN predictions
                 "pred_blood_loss_ml": preds["blood_loss_ml"],
                 "pred_nerve_damage_prob": preds["nerve_damage_prob"],
                 "pred_recovery_score": preds["recovery_score"],
                 "pred_mortality_risk": preds["mortality_risk"],
                 "pred_icu_days": preds["icu_days"],
+                # Data provenance — CRITICAL for the validation gate
+                # Set to "irb_approved" ONLY when real hospital outcome data is loaded.
+                # This field controls whether ready_for_clinical_claims can be True.
+                "data_source": labels.get("label_source", "brats_weak_label_simulation"),
+                "label_note": labels.get(
+                    "label_note",
+                    "Simulated from BraTS segmentation-derived weak labels + hospital noise. "
+                    "NOT validated against real IRB-approved surgical outcomes.",
+                ),
             }
         )
 

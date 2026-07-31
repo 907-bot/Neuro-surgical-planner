@@ -314,9 +314,13 @@ class TestIntegration:
     def test_demographic_propagation(self):
         """Verify that age, GCS, and comorbidities propagate through SCM equations."""
         # Baseline normal GCS, young, no comorbidities
-        scm_healthy = BrainTumorSCM(patient_params={"patient_age": 0.2, "baseline_gcs": 1.0, "comorbidities": 0.0})
+        scm_healthy = BrainTumorSCM(
+            patient_metadata={"age": 25, "pre_op_gcs": 15, "karnofsky_score": 100}
+        )
         # Low GCS, elderly, high comorbidities
-        scm_severe = BrainTumorSCM(patient_params={"patient_age": 0.8, "baseline_gcs": 0.4, "comorbidities": 0.8})
+        scm_severe = BrainTumorSCM(
+            patient_metadata={"age": 80, "pre_op_gcs": 8, "karnofsky_score": 40}
+        )
 
         h_state = scm_healthy.evaluate(noise=False)
         s_state = scm_severe.evaluate(noise=False)
@@ -353,7 +357,7 @@ class TestIntegration:
         scm = BrainTumorSCM(patient_params={"tumor_size": 0.4})
         analysis = CausalSensitivityAnalysis(scm)
         
-        bounds = analysis.compute_bounds([SurgicalAction.TUMOR_RESECTION])
+        bounds = analysis.compute_bounds([SurgicalAction.REMOVE_TUMOR_FULL])
         assert len(bounds) > 0
         
         for b in bounds:

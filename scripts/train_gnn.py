@@ -378,14 +378,31 @@ def benchmark(checkpoint_path: str, data_dir: str = "data/processed/graphs"):
             all_targets["mortality"].extend(targets[:, 3].cpu().numpy().tolist())
             all_targets["icu"].extend(targets[:, 4].cpu().numpy().tolist())
 
-    def safe_auc(y_true, y_pred):
+    def safe_auc(y_true, y_pred) -> dict:
+        """
+        Returns a dict with 'value' (float | None) and optional 'warning' string.
+        Returns None + warning when targets are single-class (uninformative AUC).
+        Using median threshold instead of fixed 0.5 for continuous labels.
+        """
+        import statistics
         try:
-            y_bin = [1 if v > 0.5 else 0 for v in y_true]
-            if len(set(y_bin)) < 2:
-                return 0.0
-            return round(float(roc_auc_score(y_bin, y_pred)), 4)
-        except Exception:
-            return 0.0
+            thresh = statistics.median(y_true)  # data-adaptive threshold
+            y_bin = [1 if v > thresh else 0 for v in y_true]
+            n_pos = sum(y_bin)
+            n_neg = len(y_bin) - n_pos
+            if n_pos == 0 or n_neg == 0:
+                return {
+                    "value": None,
+                    "warning": (
+                        f"AUC not computable: single-class target after binarisation "
+                        f"(n_pos={n_pos}, n_neg={n_neg}). "
+                        "Weak labels lack sufficient class variation for this metric."
+                    ),
+                }
+            auc = round(float(roc_auc_score(y_bin, y_pred)), 4)
+            return {"value": auc, "warning": None}
+        except Exception as exc:
+            return {"value": None, "warning": f"AUC computation failed: {exc}"}
 
     def safe_mae(y_true, y_pred):
         try:
@@ -393,22 +410,31 @@ def benchmark(checkpoint_path: str, data_dir: str = "data/processed/graphs"):
         except Exception:
             return 0.0
 
+    mort_auc  = safe_auc(all_targets["mortality"],    all_preds["mortality"])
+    nerve_auc = safe_auc(all_targets["nerve_damage"], all_preds["nerve_damage"])
+
     results = {
-        "checkpoint": str(checkpoint_path),
+        "checkpoint":  str(checkpoint_path),
         "val_samples": len(val_ds),
         "metrics": {
-            "recovery_score_mae":     safe_mae(all_targets["recovery"], all_preds["recovery"]),
-            "mortality_risk_auc":     safe_auc(all_targets["mortality"], all_preds["mortality"]),
+            "recovery_score_mae":        safe_mae(all_targets["recovery"], all_preds["recovery"]),
+            "mortality_risk_auc":        mort_auc["value"],
+            "mortality_risk_auc_warning":mort_auc["warning"],
             "blood_loss_mae_normalized": safe_mae(all_targets["blood_loss"], all_preds["blood_loss"]),
-            "nerve_damage_auc":        safe_auc(all_targets["nerve_damage"], all_preds["nerve_damage"]),
-            "icu_days_mae_normalized": safe_mae(all_targets["icu"], all_preds["icu"]),
+            "nerve_damage_auc":          nerve_auc["value"],
+            "nerve_damage_auc_warning":  nerve_auc["warning"],
+            "icu_days_mae_normalized":   safe_mae(all_targets["icu"], all_preds["icu"]),
         },
         "baseline_metrics": {
-            "recovery_score_mae":     0.25,
-            "mortality_risk_auc":     0.50,
+            "recovery_score_mae":        0.25,
+            "mortality_risk_auc":        0.50,
             "blood_loss_mae_normalized": 0.35,
-            "nerve_damage_auc":        0.50,
-            "icu_days_mae_normalized": 0.40,
+            "nerve_damage_auc":          0.50,
+            "icu_days_mae_normalized":   0.40,
+        },
+        "data_provenance": {
+            "label_type":   "BraTS-segmentation-derived-weak-supervision",
+            "clinical_note": "NOT validated against real surgical outcomes. Research use only.",
         },
     }
 
@@ -417,35 +443,73 @@ def benchmark(checkpoint_path: str, data_dir: str = "data/processed/graphs"):
 
     (out_dir / "benchmark_results.json").write_text(json.dumps(results, indent=2))
 
-    # Human-readable RESULTS.md
+    # ── Human-readable RESULTS.md ──────────────────────────────────────────────
     m = results["metrics"]
     b = results["baseline_metrics"]
-    blood_loss_ml_mae = round(m["blood_loss_mae_normalized"] * 500, 1)
+    blood_loss_ml_mae   = round((m["blood_loss_mae_normalized"] or 0.0) * 500, 1)
     baseline_blood_loss = round(b["blood_loss_mae_normalized"] * 500, 1)
+
+    def _fmt_auc(val, warn):
+        if val is None:
+            return "⚠️ N/A (single-class — see Limitations)"
+        return f"{val:.3f}"
+
+    def _fmt_auc_improvement(val, baseline):
+        if val is None:
+            return "—"
+        return f"{(val - baseline) * 100:.0f}% ↑"
+
+    mort_auc_val  = m["mortality_risk_auc"]
+    nerve_auc_val = m["nerve_damage_auc"]
+
+    limitations = []
+    if m.get("mortality_risk_auc_warning"):
+        limitations.append(f"- **Mortality AUC**: {m['mortality_risk_auc_warning']}")
+    if m.get("nerve_damage_auc_warning"):
+        limitations.append(f"- **Nerve Damage AUC**: {m['nerve_damage_auc_warning']}")
+    limitations.append(
+        "- All labels are **BraTS segmentation-derived weak supervision**, "
+        "not validated against real surgical outcomes."
+    )
+    limitations.append(
+        "- Binary mortality proxy uses enhancing fraction >0.60 + burden >0.20 "
+        "as a GBM-surrogate, expected ~15% positive rate."
+    )
+    limitations_text = "\n".join(limitations) if limitations else "None documented."
 
     results_md = f"""# AnatomicalGNN — Benchmark Results
 
-> Evaluated on {results['val_samples']} held-out synthetic patients  
-> Checkpoint: `{checkpoint_path}`
+> Evaluated on {results['val_samples']} held-out patients  
+> Checkpoint: `{checkpoint_path}`  
+> Data: BraTS 2024 GLI + PED — segmentation-derived **weak supervision** (not real surgical outcomes)
 
 ## Performance vs Random Baseline
 
-| Metric | **Our GNN** | Random Baseline | Improvement |
-|--------|-------------|-----------------|-------------|
-| Recovery Score MAE | **{m['recovery_score_mae']:.3f}** | {b['recovery_score_mae']:.2f} | {(b['recovery_score_mae']-m['recovery_score_mae'])/(b['recovery_score_mae'])*100:.0f}% ↓ |
-| Mortality Risk AUC-ROC | **{m['mortality_risk_auc']:.3f}** | {b['mortality_risk_auc']:.2f} | {(m['mortality_risk_auc']-b['mortality_risk_auc'])*100:.0f}% ↑ |
-| Blood Loss MAE | **{blood_loss_ml_mae:.0f} mL** | {baseline_blood_loss:.0f} mL | {(baseline_blood_loss-blood_loss_ml_mae)/baseline_blood_loss*100:.0f}% ↓ |
-| Nerve Damage AUC-ROC | **{m['nerve_damage_auc']:.3f}** | {b['nerve_damage_auc']:.2f} | {(m['nerve_damage_auc']-b['nerve_damage_auc'])*100:.0f}% ↑ |
-| ICU Days MAE (normalized) | **{m['icu_days_mae_normalized']:.3f}** | {b['icu_days_mae_normalized']:.2f} | {(b['icu_days_mae_normalized']-m['icu_days_mae_normalized'])/(b['icu_days_mae_normalized'])*100:.0f}% ↓ |
+| Metric | **Our GNN** | Random Baseline | Δ |
+|--------|-------------|-----------------|---|
+| Recovery Score MAE | **{m['recovery_score_mae']:.3f}** | {b['recovery_score_mae']:.2f} | {(b['recovery_score_mae'] - m['recovery_score_mae']) / b['recovery_score_mae'] * 100:.0f}% ↓ |
+| Mortality Risk AUC-ROC | **{_fmt_auc(mort_auc_val, m.get('mortality_risk_auc_warning'))}** | {b['mortality_risk_auc']:.2f} | {_fmt_auc_improvement(mort_auc_val, b['mortality_risk_auc'])} |
+| Blood Loss MAE | **{blood_loss_ml_mae:.0f} mL** | {baseline_blood_loss:.0f} mL | {(baseline_blood_loss - blood_loss_ml_mae) / baseline_blood_loss * 100:.0f}% ↓ |
+| Nerve Damage AUC-ROC | **{_fmt_auc(nerve_auc_val, m.get('nerve_damage_auc_warning'))}** | {b['nerve_damage_auc']:.2f} | {_fmt_auc_improvement(nerve_auc_val, b['nerve_damage_auc'])} |
+| ICU Days MAE (normalized) | **{m['icu_days_mae_normalized']:.3f}** | {b['icu_days_mae_normalized']:.2f} | {(b['icu_days_mae_normalized'] - m['icu_days_mae_normalized']) / b['icu_days_mae_normalized'] * 100:.0f}% ↓ |
 
-## Dataset
-- **Source**: BraTS-Synthetic v1 (stratified: small/medium/large tumors)
-- **Architecture**: 4-layer GAT + GIN, multi-task heads
-- **Training**: AdamW, CosineAnnealing LR, early stopping (patience=15)
+## Model
+- **Architecture**: 3-layer GATv2 + GIN, multi-task regression/classification heads
+- **Training**: AdamW + CosineAnnealing LR, early stopping (patience=15)
+- **Input features**: 14-dimensional anatomical node features per structure
 
-## Notes
-- Results on synthetic data. Clinical validation pending (see docs/outreach/).
-- Next step: validate on real BraTS 2024 cases.
+## Data
+- **Source**: BraTS 2024 GLI (glioma) + PED (pediatric) segmentation challenges
+- **Supervision**: Segmentation-derived weak labels — NOT real surgical outcome data
+- **Label derivation**: Tumor burden, enhancement fraction, edema volume, spatial location proxies
+
+## ⚠️ Limitations
+{limitations_text}
+
+## Next Steps
+1. Collect IRB-approved retrospective surgical outcome data
+2. Retrain with real outcome labels for mortality/nerve-damage heads
+3. Prospective validation study at partner institution
 """
     (out_dir / "RESULTS.md").write_text(results_md)
 
@@ -454,17 +518,17 @@ def benchmark(checkpoint_path: str, data_dir: str = "data/processed/graphs"):
     console.print(f"  MD   → outputs/RESULTS.md")
 
     # Print summary table
-    bench_table = console.__class__.__module__  # just use rich Table if available
     try:
         from rich.table import Table as RichTable
-        t = RichTable(title="Benchmark Results")
-        t.add_column("Metric", style="cyan")
-        t.add_column("GNN", justify="right", style="green")
+        t = RichTable(title="AnatomicalGNN Benchmark", show_header=True)
+        t.add_column("Metric",   style="cyan")
+        t.add_column("GNN",      justify="right", style="green")
         t.add_column("Baseline", justify="right", style="red")
-        t.add_row("Recovery MAE", str(m['recovery_score_mae']), str(b['recovery_score_mae']))
-        t.add_row("Mortality AUC", str(m['mortality_risk_auc']), str(b['mortality_risk_auc']))
-        t.add_row("Blood Loss MAE (mL)", str(blood_loss_ml_mae), str(baseline_blood_loss))
-        t.add_row("Nerve Damage AUC", str(m['nerve_damage_auc']), str(b['nerve_damage_auc']))
+        t.add_row("Recovery MAE",      str(m["recovery_score_mae"]),    str(b["recovery_score_mae"]))
+        t.add_row("Mortality AUC",     _fmt_auc(mort_auc_val, None),    str(b["mortality_risk_auc"]))
+        t.add_row("Blood Loss MAE (mL)", str(blood_loss_ml_mae),        str(baseline_blood_loss))
+        t.add_row("Nerve Damage AUC",  _fmt_auc(nerve_auc_val, None),   str(b["nerve_damage_auc"]))
+        t.add_row("ICU Days MAE",      str(m["icu_days_mae_normalized"]),str(b["icu_days_mae_normalized"]))
         console.print(t)
     except Exception:
         pass
